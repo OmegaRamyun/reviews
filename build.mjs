@@ -112,12 +112,15 @@ function shareTags(p, base) {
   return tags.map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).join("") + `<meta name="twitter:card" content="${p.cover ? "summary_large_image" : "summary"}">`;
 }
 
-const NAV_CSS = `<style>figcaption q{display:block;font-size:.9375rem;font-style:italic;margin-top:.2rem}.all{margin:0 0 1.5rem;font-size:1rem}.all a{color:inherit}.nearby{max-width:var(--page,43rem);margin:clamp(3.5rem,8vw,6rem) auto 0;padding-inline:clamp(1.25rem,4vw,2.5rem);display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}.nearby a{display:block;padding:1.25rem 1.5rem;border-radius:0 1.25rem 0 0;background:var(--top);color:var(--top-ink);font:800 1.5rem/1.2 var(--head,inherit);text-decoration:none}.nearby a:hover{text-decoration:underline}.nearby span{display:block;font:400 1rem/1.4 Literata,Georgia,serif;margin-bottom:.25rem}</style>`;
+const NAV_CSS = `<style>:root{color-scheme:only light}header:not(:has(+.cover)),.cover{background:linear-gradient(var(--top),var(--bg))}@media (max-width:40rem){.title>h1{grid-column:1/-1}.title>.score{grid-row:2}}figcaption q{display:block;font-size:.9375rem;font-style:italic;margin-top:.2rem}.all{margin:0 0 1.5rem;font-size:1rem}.all a{color:inherit}.nearby{max-width:var(--page,43rem);margin:clamp(3.5rem,8vw,6rem) auto 0;padding-inline:clamp(1.25rem,4vw,2.5rem);display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}.nearby a{display:block;padding:1.25rem 1.5rem;border-radius:0 1.25rem 0 0;background:var(--top);color:var(--top-ink);font:800 1.5rem/1.2 var(--head,inherit);text-decoration:none}.nearby a:hover{text-decoration:underline}.nearby span{display:block;font:400 1rem/1.4 Literata,Georgia,serif;margin-bottom:.25rem}</style>`;
 /** Add the links between reviews. `newer` and `older` are the neighbours in the front page's order. */
+/** The site is always light, also for a page that was made with dark colours for dark screens. */
+export const alwaysLight = (html) => html.replace(/@media \(prefers-color-scheme:\s*dark\)\{:root\{[^}]*\}\}/g, "").replace("color-scheme:light dark", "color-scheme:only light");
+
 export function linked(p, newer, older, base) {
   const go = (label, x) => (x ? `<a href="../${x.slug}/"><span>${label}</span>${esc(x.title)}</a>` : "");
   const more = newer || older ? `<nav class="nearby" aria-label="More reviews">${go("Newer review", newer)}${go("Older review", older)}</nav>` : "";
-  return p.html
+  return alwaysLight(p.html)
     .replace("</head>", () => `${shareTags(p, base)}${NAV_CSS}</head>`)
     .replace(/<header>\s*<div>/, (m) => `${m}<p class="all"><a href="../">All reviews</a></p>`)
     .replace("</main>", () => `</main>${more}`);
@@ -130,12 +133,11 @@ export function frontPage(pages) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Game reviews</title><meta property="og:title" content="Game reviews"><style>${font ? `@font-face{font-family:Literata;src:url("${font.slug}/${font.font}") format("woff2");font-weight:200 900;font-display:swap}` : ""}${heads ? `@font-face{font-family:Archivo;src:url("${heads.slug}/${heads.heads}") format("woff2");font-weight:650 900;font-display:swap}` : ""}
-:root{color-scheme:light dark;--bg:#fff8f8;--ink:#22191b;--soft:#5b494e;--accent:#a2195a;--top:#ffd9e3;--top-ink:#3e001d;--hot:#d81b60;--plate:#160a11;--head:Archivo,"Arial Narrow",Arial,sans-serif}
-@media (prefers-color-scheme:dark){:root{--plate:#4a2433;--bg:#191113;--ink:#f1dfe2;--soft:#d7c1c6;--accent:#ffb0cb;--top:#5f1134;--top-ink:#ffd9e3}}
+:root{color-scheme:only light;--bg:#fff8f8;--ink:#22191b;--soft:#5b494e;--accent:#a2195a;--top:#ffd9e3;--top-ink:#3e001d;--hot:#d81b60;--plate:#160a11;--head:Archivo,"Arial Narrow",Arial,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:1.125rem/1.55 Literata,Georgia,"Noto Serif",serif;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+body{margin:0;background:linear-gradient(var(--top) 8rem,var(--bg)) 0 0/100% 48rem no-repeat var(--bg);color:var(--ink);font:1.125rem/1.55 Literata,Georgia,"Noto Serif",serif;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
 .top,main{max-width:74rem;margin:0 auto;padding-inline:clamp(1.25rem,4vw,2.5rem)}
-header{background:var(--top);color:var(--top-ink)}
+header{color:var(--top-ink)}
 .top{padding-block:clamp(1.75rem,4vw,3rem)}
 h1{font:900 clamp(2.75rem,8vw,6rem)/.95 var(--head);letter-spacing:-.035em;word-spacing:.08em;margin:0}
 main{padding-block:clamp(1.5rem,4vw,3rem) 5rem;display:grid;gap:clamp(2.5rem,5vw,4rem) 2rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
@@ -149,7 +151,7 @@ h2{font:850 1.625rem/1.08 var(--head);letter-spacing:-.02em;word-spacing:.08em;m
 p{margin:.5rem 0 0;text-wrap:pretty}
 .when{font-size:1rem;color:var(--soft)}.when b{display:inline-block;margin-right:.75rem;padding:.15em .6em .15em .45em;background:var(--hot);color:#fff;font:800 1.25rem/1.2 var(--head);border-radius:0 .45em 0 0}
 .newest{grid-column:1/-1}
-.newest h2{font-size:clamp(2.25rem,5vw,4rem);line-height:.98;letter-spacing:-.03em}
+.newest h2{font-size:clamp(2.25rem,4.4vw,3.25rem);line-height:1;letter-spacing:-.03em}
 .newest p{font-size:clamp(1.125rem,1.8vw,1.375rem);margin-top:1rem}.newest .when{font-size:1.125rem}
 @media (min-width:60rem){.newest a{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(2rem,4vw,4rem);align-items:center}.newest img{margin:0}}
 </style></head>
