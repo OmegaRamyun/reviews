@@ -1,0 +1,135 @@
+// Turns the review pages in this folder into the website in _site/.
+//   balatro.html  ->  _site/balatro/index.html, with its clips and pictures as separate files,
+//   links to the previous and next review, and a front page that lists every review.
+// No packages needed: node build.mjs
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const EXT = { "video/mp4": "mp4", "video/webm": "webm", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "font/woff2": "woff2" };
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const unesc = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (_, n) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[n]);
+const longDate = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m && MONTHS[+m[2] - 1] ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : ""; };
+const find = (html, re) => { const m = re.exec(html); return m ? unesc(m[1].replace(/<[^>]+>/g, "")).trim() : ""; };
+
+/** "Balatro (1).html" is the browser's name for a second download of balatro.html. */
+export const slugOf = (file) => file.replace(/\.html?$/i, "").replace(/\s*\(\d+\)$/, "").normalize("NFKD").toLowerCase()
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "review";
+
+/** Move the clips, pictures and font out of the page into files of their own. */
+export function unpack(html) {
+  const files = [], out = [];
+  let at = 0;
+  for (;;) {
+    const i = html.indexOf('"data:', at);
+    if (i < 0) break;
+    const end = html.indexOf('"', i + 1), comma = html.indexOf(",", i), ext = EXT[html.slice(i + 6, comma).replace(/;base64$/, "")];
+    if (end < 0) break;
+    if (comma < end && ext && html.slice(comma - 7, comma) === ";base64") {
+      const name = `${ext === "woff2" ? "font" : ext === "mp4" || ext === "webm" ? "clip" : "picture"}-${files.length + 1}.${ext}`;
+      files.push({ name, data: Buffer.from(html.slice(comma + 1, end), "base64") });
+      out.push(html.slice(at, i + 1), name, '"');
+    } else out.push(html.slice(at, end + 1));
+    at = end + 1;
+  }
+  return { html: out.join("") + html.slice(at), files };
+}
+
+export function readPage(file, raw) {
+  if (!/^\s*<!doctype html/i.test(raw) || !/<\/html>\s*$/i.test(raw)) throw new Error("it isn't a complete web page, so save it from Exegesis again");
+  const { html, files } = unpack(raw);
+  const meta = (n) => find(html, new RegExp(`<meta name="${n}" content="([^"]*)"`));
+  const slug = meta("aggy:slug");
+  return {
+    file, html, files,
+    slug: /^[a-z0-9][a-z0-9-]{0,63}$/.test(slug) ? slug : slugOf(file),
+    saved: meta("aggy:saved"),
+    date: meta("aggy:date"),
+    title: find(html, /<h1[^>]*>([\s\S]*?)<\/h1>/) || find(html, /<title>([\s\S]*?)<\/title>/) || file,
+    verdict: find(html, /<p class="lede">([\s\S]*?)<\/p>/),
+    font: files.find((f) => f.name.startsWith("font"))?.name ?? "",
+    cover: files.find((f) => f.name.startsWith("picture"))?.name ?? "",
+  };
+}
+
+/** One entry per review: the copy saved last wins. Newest review first. */
+export function pickLatest(pages) {
+  const by = new Map();
+  for (const p of pages) { const o = by.get(p.slug); if (!o || p.saved > o.saved) by.set(p.slug, p); }
+  return [...by.values()].sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+}
+
+/** What Discord, X and others show when someone shares the link. */
+function shareTags(p, base) {
+  const url = `${base}/${p.slug}/`, tags = [["og:type", "article"], ["og:title", `${p.title} review`], ["og:url", url]];
+  if (p.verdict) tags.push(["og:description", p.verdict]);
+  if (p.cover) tags.push(["og:image", url + p.cover]);
+  return tags.map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).join("") + `<meta name="twitter:card" content="${p.cover ? "summary_large_image" : "summary"}">`;
+}
+
+const NAV_CSS = `<style>.all{margin:0 0 1.25rem;font-size:1rem}.all a{color:inherit}.more{max-width:43rem;margin:3.25rem auto 0;padding-inline:1.25rem;display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}.more a{display:block;padding:1rem 1.25rem;border-radius:12px;background:var(--top);color:var(--top-ink);font-weight:650;text-decoration:none}.more a:hover{text-decoration:underline}.more span{display:block;font-size:1rem;font-weight:400}</style>`;
+/** Add the links between reviews. `newer` and `older` are the neighbours in the front page's order. */
+export function linked(p, newer, older, base) {
+  const go = (label, x) => (x ? `<a href="../${x.slug}/"><span>${label}</span>${esc(x.title)}</a>` : "");
+  const more = newer || older ? `<nav class="more" aria-label="More reviews">${go("Newer review", newer)}${go("Older review", older)}</nav>` : "";
+  return p.html
+    .replace("</head>", () => `${shareTags(p, base)}${NAV_CSS}</head>`)
+    .replace(/<header>\s*<div>/, (m) => `${m}<p class="all"><a href="../">All reviews</a></p>`)
+    .replace("</main>", () => `</main>${more}`);
+}
+
+export function frontPage(pages) {
+  const font = pages.find((p) => p.font);
+  const rows = pages.map((p) => `<li><a href="${p.slug}/">${p.cover ? `<img src="${p.slug}/${p.cover}" alt="" loading="lazy">` : ""}<h2>${esc(p.title)}</h2></a>${p.verdict ? `<p>${esc(p.verdict)}</p>` : ""}${longDate(p.date) ? `<p class="when">${longDate(p.date)}</p>` : ""}</li>`);
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game reviews</title><meta property="og:title" content="Game reviews"><style>${font ? `@font-face{font-family:Literata;src:url("${font.slug}/${font.font}") format("woff2");font-weight:200 900;font-display:swap}` : ""}
+:root{color-scheme:light dark;--bg:#fff8f8;--ink:#22191b;--soft:#524347;--accent:#a2195a;--top:#ffd9e3;--top-ink:#3e001d}
+@media (prefers-color-scheme:dark){:root{--bg:#191113;--ink:#f1dfe2;--soft:#d7c1c6;--accent:#ffb0cb;--top:#5f1134;--top-ink:#ffd9e3}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.1875rem/1.6 Literata,Georgia,"Noto Serif",serif;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+header>div,main{max-width:43rem;margin:0 auto;padding-inline:1.25rem}
+header{background:var(--top);color:var(--top-ink)}
+header>div{padding-block:clamp(2.5rem,9vw,5rem) clamp(2rem,6vw,3rem)}
+h1{font-size:clamp(2.25rem,8vw,3.75rem);line-height:1.08;font-weight:650;letter-spacing:-.02em;margin:0}
+main{padding-block:2.5rem 4rem}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:3.25rem}
+a{color:var(--accent);text-underline-offset:.15em;display:block}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:12px}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-bottom:1rem}
+h2{font-size:1.75rem;line-height:1.2;font-weight:650;letter-spacing:-.01em;margin:0}
+p{margin:.5rem 0 0}.when{font-size:1rem;color:var(--soft)}
+</style></head>
+<body><header><div><h1>Game reviews</h1></div></header>
+<main>${rows.length ? `<ul>\n${rows.join("\n")}\n</ul>` : "<p>The first review is on its way.</p>"}</main></body></html>
+`;
+}
+
+export function build(from, to, base) {
+  const problems = [], pages = [];
+  for (const f of readdirSync(from).filter((n) => /\.html?$/i.test(n) && !/^index\.html?$/i.test(n)).sort()) {
+    try { pages.push(readPage(f, readFileSync(join(from, f), "utf8"))); }
+    catch (e) { problems.push(`${f} was left out: ${e.message}.`); } // one bad file must not take the site down
+  }
+  const live = pickLatest(pages);
+  rmSync(to, { recursive: true, force: true });
+  mkdirSync(to, { recursive: true });
+  live.forEach((p, i) => {
+    mkdirSync(join(to, p.slug));
+    writeFileSync(join(to, p.slug, "index.html"), linked(p, live[i - 1], live[i + 1], base));
+    for (const f of p.files) writeFileSync(join(to, p.slug, f.name), f.data);
+  });
+  writeFileSync(join(to, "index.html"), frontPage(live));
+  writeFileSync(join(to, ".nojekyll"), "");
+  return { live, problems };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [owner = "you", repo = "reviews"] = (process.env.GITHUB_REPOSITORY || "").split("/").filter(Boolean);
+  const host = `${owner.toLowerCase()}.github.io`;
+  const { live, problems } = build(".", "_site", `https://${host}${repo.toLowerCase() === host ? "" : `/${repo}`}`);
+  for (const p of live) console.log(`${p.slug}/  ${p.title}`);
+  for (const p of problems) console.log(`::warning::${p}`);
+  console.log(`${live.length} review${live.length === 1 ? "" : "s"} on the site.`);
+}
