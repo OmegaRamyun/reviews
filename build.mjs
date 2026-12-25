@@ -36,9 +36,35 @@ export function unpack(html) {
   return { html: out.join("") + html.slice(at), files };
 }
 
+/**
+ * Older pages list each moment again below the pictures. Put the quote under the picture or clip
+ * with the same caption, and keep the list only for moments that have none.
+ */
+export function quotesUnderPictures(html) {
+  return html.replace(/<section\b[\s\S]*?<\/section>/g, (sec) => sec.replace(/<details><summary>\d+ moments? from the recording<\/summary><ul class="moments">([\s\S]*?)<\/ul><\/details>/, (_, list, at) => {
+    let before = sec.slice(0, at);
+    const all = [...list.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+    // One picture for each moment, in the same order: a quote with no note goes under its bare picture.
+    const paired = (before.match(/<figure><img\b/g) ?? []).length === all.length;
+    const left = all.filter((li, n) => {
+      const m = /^([\s\S]*?)\s*(<q>[\s\S]*)?$/.exec(li), cap = `<figcaption>${m[1]}</figcaption>`, i = m[1] ? before.lastIndexOf(cap) : -1;
+      if (!m[1] && m[2] && paired) {
+        let k = -1;
+        before = before.replace(/(<figure><img\b[^>]*>)<\/figure>|<figure><img\b/g, (f, bare) => (++k === n && bare ? `${bare}<figcaption>${m[2]}</figcaption></figure>` : f));
+        return before.indexOf(m[2]) < 0;
+      }
+      if (i < 0) return true;
+      before = `${before.slice(0, i)}<figcaption>${m[1]}${m[2] ?? ""}</figcaption>${before.slice(i + cap.length)}`;
+      return false;
+    });
+    const rest = left.length ? `<details><summary>${left.length} more moment${left.length === 1 ? "" : "s"} from the recording</summary><ul class="moments">${left.map((l) => `<li>${l}</li>`).join("\n")}</ul></details>` : "";
+    return `\0${before}${rest}`;
+  }).replace(/^[\s\S]*\0/, ""));
+}
+
 export function readPage(file, raw) {
   if (!/^\s*<!doctype html/i.test(raw) || !/<\/html>\s*$/i.test(raw)) throw new Error("it isn't a complete web page, so save it from Exegesis again");
-  const { html, files } = unpack(raw);
+  const { html: page, files } = unpack(raw), html = quotesUnderPictures(page);
   const meta = (n) => find(html, new RegExp(`<meta name="${n}" content="([^"]*)"`));
   const slug = meta("aggy:slug");
   return {
@@ -68,7 +94,7 @@ function shareTags(p, base) {
   return tags.map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).join("") + `<meta name="twitter:card" content="${p.cover ? "summary_large_image" : "summary"}">`;
 }
 
-const NAV_CSS = `<style>.all{margin:0 0 1.25rem;font-size:1rem}.all a{color:inherit}.more{max-width:43rem;margin:3.25rem auto 0;padding-inline:1.25rem;display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}.more a{display:block;padding:1rem 1.25rem;border-radius:12px;background:var(--top);color:var(--top-ink);font-weight:650;text-decoration:none}.more a:hover{text-decoration:underline}.more span{display:block;font-size:1rem;font-weight:400}</style>`;
+const NAV_CSS = `<style>figcaption q{display:block;font-size:.9375rem;font-style:italic;margin-top:.2rem}.all{margin:0 0 1.25rem;font-size:1rem}.all a{color:inherit}.more{max-width:43rem;margin:3.25rem auto 0;padding-inline:1.25rem;display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}.more a{display:block;padding:1rem 1.25rem;border-radius:12px;background:var(--top);color:var(--top-ink);font-weight:650;text-decoration:none}.more a:hover{text-decoration:underline}.more span{display:block;font-size:1rem;font-weight:400}</style>`;
 /** Add the links between reviews. `newer` and `older` are the neighbours in the front page's order. */
 export function linked(p, newer, older, base) {
   const go = (label, x) => (x ? `<a href="../${x.slug}/"><span>${label}</span>${esc(x.title)}</a>` : "");
