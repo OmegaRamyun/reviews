@@ -1,8 +1,9 @@
 // Turns the review pages in this folder into the website in _site/.
 //   balatro.html  ->  _site/balatro/index.html, with its clips and pictures as separate files,
 //   links to the previous and next review, and a front page that lists every review.
+// A page's clips and pictures are in the folder with its name (balatro/), or inside the page itself.
 // No packages needed: node build.mjs
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -62,14 +63,27 @@ export function quotesUnderPictures(html) {
   }).replace(/^[\s\S]*\0/, ""));
 }
 
-export function readPage(file, raw) {
+/** The clips and pictures in the page's own folder. On the site they sit right beside the page. */
+export function beside(html, folder, from) {
+  const files = new Map(), missing = [];
+  const out = html.replace(/"([a-z0-9-]+)\/((?:clip|picture|font)-[0-9a-f]+\.[a-z0-9]+)"/g, (all, dir, name) => {
+    if (dir !== folder) return all;
+    const path = join(from, dir, name);
+    if (!files.has(name)) existsSync(path) ? files.set(name, readFileSync(path)) : missing.push(name);
+    return `"${name}"`;
+  });
+  return { html: out, files: [...files].map(([name, data]) => ({ name, data })), missing: [...new Set(missing)] };
+}
+
+export function readPage(file, raw, from = ".") {
   if (!/^\s*<!doctype html/i.test(raw) || !/<\/html>\s*$/i.test(raw)) throw new Error("it isn't a complete web page, so save it from Exegesis again");
-  const { html: page, files } = unpack(raw), html = quotesUnderPictures(page);
+  const own = beside(raw, file.replace(/\.html?$/i, ""), from), inside = unpack(own.html), files = [...own.files, ...inside.files], html = quotesUnderPictures(inside.html);
   const meta = (n) => find(html, new RegExp(`<meta name="${n}" content="([^"]*)"`));
   const slug = meta("aggy:slug");
   return {
-    file, html, files,
+    file, html, files, missing: own.missing,
     slug: /^[a-z0-9][a-z0-9-]{0,63}$/.test(slug) ? slug : slugOf(file),
+    was: meta("aggy:was").split(" ").filter((s) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(s)),
     saved: meta("aggy:saved"),
     date: meta("aggy:date"),
     title: find(html, /<h1[^>]*>([\s\S]*?)<\/h1>/) || find(html, /<title>([\s\S]*?)<\/title>/) || file,
@@ -84,6 +98,8 @@ export function readPage(file, raw) {
 export function pickLatest(pages) {
   const by = new Map();
   for (const p of pages) { const o = by.get(p.slug); if (!o || p.saved > o.saved) by.set(p.slug, p); }
+  // A review that moved leaves no copy at its old address.
+  for (const p of [...by.values()]) for (const old of p.was) if (old !== p.slug && by.has(old) && by.get(old).saved <= p.saved) by.delete(old);
   return [...by.values()].sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 }
 
@@ -140,10 +156,19 @@ p{margin:.5rem 0 0;text-wrap:pretty}
 `;
 }
 
+/** What stands at an address a review had before: it sends people to the new one. */
+export const movedPage = (p, base) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(p.title)}</title><meta http-equiv="refresh" content="0;url=../${p.slug}/"><link rel="canonical" href="${base}/${p.slug}/">${shareTags(p, base)}</head>
+<body><p>This review moved: <a href="../${p.slug}/">${esc(p.title)}</a></p></body></html>
+`;
+
 export function build(from, to, base) {
   const problems = [], pages = [];
   for (const f of readdirSync(from).filter((n) => /\.html?$/i.test(n) && !/^index\.html?$/i.test(n)).sort()) {
-    try { pages.push(readPage(f, readFileSync(join(from, f), "utf8"))); }
+    try {
+      const p = readPage(f, readFileSync(join(from, f), "utf8"), from); pages.push(p);
+      if (p.missing.length) problems.push(`${f} is missing ${p.missing.length} of its clips or pictures. Upload it from Exegesis again`);
+    }
     catch (e) { problems.push(`${f} was left out: ${e.message}.`); } // one bad file must not take the site down
   }
   const live = pickLatest(pages);
@@ -154,6 +179,10 @@ export function build(from, to, base) {
     writeFileSync(join(to, p.slug, "index.html"), linked(p, live[i - 1], live[i + 1], base));
     for (const f of p.files) writeFileSync(join(to, p.slug, f.name), f.data);
   });
+  for (const p of live) for (const old of p.was) {
+    if (existsSync(join(to, old))) continue; // another review lives there now
+    mkdirSync(join(to, old)); writeFileSync(join(to, old, "index.html"), movedPage(p, base));
+  }
   writeFileSync(join(to, "index.html"), frontPage(live));
   writeFileSync(join(to, ".nojekyll"), "");
   return { live, problems };
