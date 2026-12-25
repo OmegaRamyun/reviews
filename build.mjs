@@ -90,6 +90,7 @@ export function readPage(file, raw, from = ".") {
     verdict: find(html, /<p class="lede">([\s\S]*?)<\/p>/),
     score: find(html, /<p class="score[^>]*>([\s\S]*?)<\/p>/) || find(html, /<dt>Score<\/dt><dd>([\s\S]*?)<\/dd>/),
     font: files.find((f) => f.name.startsWith("font"))?.name ?? "",
+    heads: /font-family:Archivo;src:url\("(?:[^"]*\/)?([\w.-]+)"/.exec(html)?.[1] ?? "",
     cover: files.find((f) => f.name.startsWith("picture"))?.name ?? "",
   };
 }
@@ -111,7 +112,7 @@ function shareTags(p, base) {
   return tags.map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).join("") + `<meta name="twitter:card" content="${p.cover ? "summary_large_image" : "summary"}">`;
 }
 
-const NAV_CSS = `<style>figcaption q{display:block;font-size:.9375rem;font-style:italic;margin-top:.2rem}.all{margin:0 0 1.5rem;font-size:1rem}.all a{color:inherit}.nearby{max-width:var(--page,43rem);margin:clamp(3.5rem,8vw,6rem) auto 0;padding-inline:clamp(1.25rem,4vw,2.5rem);display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}.nearby a{display:block;padding:1.25rem 1.5rem;border-radius:12px;background:var(--top);color:var(--top-ink);font-size:1.375rem;line-height:1.3;font-weight:650;text-decoration:none}.nearby a:hover{text-decoration:underline}.nearby span{display:block;font-size:1rem;font-weight:400;margin-bottom:.25rem}</style>`;
+const NAV_CSS = `<style>figcaption q{display:block;font-size:.9375rem;font-style:italic;margin-top:.2rem}.all{margin:0 0 1.5rem;font-size:1rem}.all a{color:inherit}.nearby{max-width:var(--page,43rem);margin:clamp(3.5rem,8vw,6rem) auto 0;padding-inline:clamp(1.25rem,4vw,2.5rem);display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}.nearby a{display:block;padding:1.25rem 1.5rem;border-radius:0 1.25rem 0 0;background:var(--top);color:var(--top-ink);font:800 1.5rem/1.2 var(--head,inherit);text-decoration:none}.nearby a:hover{text-decoration:underline}.nearby span{display:block;font:400 1rem/1.4 Literata,Georgia,serif;margin-bottom:.25rem}</style>`;
 /** Add the links between reviews. `newer` and `older` are the neighbours in the front page's order. */
 export function linked(p, newer, older, base) {
   const go = (label, x) => (x ? `<a href="../${x.slug}/"><span>${label}</span>${esc(x.title)}</a>` : "");
@@ -123,31 +124,32 @@ export function linked(p, newer, older, base) {
 }
 
 export function frontPage(pages) {
-  const font = pages.find((p) => p.font);
+  const font = pages.find((p) => p.font), heads = pages.find((p) => p.heads);
   // The newest review stands large at the top. The others follow in a grid.
-  const entry = (p, i) => `<article${i ? "" : ' class="newest"'}><a href="${p.slug}/">${p.cover ? `<img src="${p.slug}/${p.cover}" alt=""${i ? ' loading="lazy"' : ""}>` : ""}<div><h2>${esc(p.title)}</h2>${p.verdict ? `<p>${esc(p.verdict)}</p>` : ""}<p class="when">${[p.score ? `<b>${esc(/^\d{1,2}$/.test(p.score) && +p.score <= 10 ? `${p.score}/10` : p.score)}</b>` : "", longDate(p.date)].filter(Boolean).join(" ")}</p></div></a></article>`;
+  const entry = (p, i) => `<article${i ? "" : ' class="newest"'}><a href="${p.slug}/">${p.cover ? `<img src="${p.slug}/${p.cover}" alt=""${i ? ' loading="lazy"' : ""}>` : ""}<div><h2>${esc(p.title).replace(/ ([-–—]) /g, "\u00a0$1 ")}</h2>${p.verdict ? `<p>${esc(p.verdict)}</p>` : ""}<p class="when">${[p.score ? `<b>${esc(/^\d{1,2}$/.test(p.score) && +p.score <= 10 ? `${p.score}/10` : p.score)}</b>` : "", longDate(p.date)].filter(Boolean).join(" ")}</p></div></a></article>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Game reviews</title><meta property="og:title" content="Game reviews"><style>${font ? `@font-face{font-family:Literata;src:url("${font.slug}/${font.font}") format("woff2");font-weight:200 900;font-display:swap}` : ""}
-:root{color-scheme:light dark;--bg:#fff8f8;--ink:#22191b;--soft:#5b494e;--accent:#a2195a;--top:#ffd9e3;--top-ink:#3e001d}
-@media (prefers-color-scheme:dark){:root{--bg:#191113;--ink:#f1dfe2;--soft:#d7c1c6;--accent:#ffb0cb;--top:#5f1134;--top-ink:#ffd9e3}}
+<title>Game reviews</title><meta property="og:title" content="Game reviews"><style>${font ? `@font-face{font-family:Literata;src:url("${font.slug}/${font.font}") format("woff2");font-weight:200 900;font-display:swap}` : ""}${heads ? `@font-face{font-family:Archivo;src:url("${heads.slug}/${heads.heads}") format("woff2");font-weight:650 900;font-display:swap}` : ""}
+:root{color-scheme:light dark;--bg:#fff8f8;--ink:#22191b;--soft:#5b494e;--accent:#a2195a;--top:#ffd9e3;--top-ink:#3e001d;--hot:#d81b60;--plate:#160a11;--head:Archivo,"Arial Narrow",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--plate:#4a2433;--bg:#191113;--ink:#f1dfe2;--soft:#d7c1c6;--accent:#ffb0cb;--top:#5f1134;--top-ink:#ffd9e3}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:1.125rem/1.55 Literata,Georgia,"Noto Serif",serif;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
 .top,main{max-width:74rem;margin:0 auto;padding-inline:clamp(1.25rem,4vw,2.5rem)}
 header{background:var(--top);color:var(--top-ink)}
 .top{padding-block:clamp(1.75rem,4vw,3rem)}
-h1{font-size:clamp(1.75rem,4vw,2.5rem);line-height:1.1;font-weight:650;letter-spacing:-.02em;margin:0}
+h1{font:900 clamp(2.75rem,8vw,6rem)/.95 var(--head);letter-spacing:-.035em;word-spacing:.08em;margin:0}
 main{padding-block:clamp(1.5rem,4vw,3rem) 5rem;display:grid;gap:clamp(2.5rem,5vw,4rem) 2rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
 article{min-width:0}
 a{display:block;color:inherit;text-decoration:none}
 a:focus-visible{outline:3px solid var(--accent);outline-offset:6px;border-radius:12px}
 a:hover h2{text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.12em}
-img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin-bottom:1rem}
-h2{font-size:1.5rem;line-height:1.2;font-weight:650;letter-spacing:-.015em;margin:0;text-wrap:balance}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:2px solid var(--plate);margin-bottom:1rem}
+.newest img{border:clamp(.4rem,1vw,.7rem) solid var(--hot);border-radius:0 clamp(1.75rem,5vw,3.5rem)}
+h2{font:850 1.625rem/1.08 var(--head);letter-spacing:-.02em;word-spacing:.08em;margin:0;text-wrap:balance}
 p{margin:.5rem 0 0;text-wrap:pretty}
-.when{font-size:1rem;color:var(--soft)}.when b{color:var(--accent);font-weight:650;margin-right:.75rem}
+.when{font-size:1rem;color:var(--soft)}.when b{display:inline-block;margin-right:.75rem;padding:.15em .6em .15em .45em;background:var(--hot);color:#fff;font:800 1.25rem/1.2 var(--head);border-radius:0 .45em 0 0}
 .newest{grid-column:1/-1}
-.newest h2{font-size:clamp(2rem,5vw,3.75rem);line-height:1.06;letter-spacing:-.025em}
+.newest h2{font-size:clamp(2.25rem,5vw,4rem);line-height:.98;letter-spacing:-.03em}
 .newest p{font-size:clamp(1.125rem,1.8vw,1.375rem);margin-top:1rem}.newest .when{font-size:1.125rem}
 @media (min-width:60rem){.newest a{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(2rem,4vw,4rem);align-items:center}.newest img{margin:0}}
 </style></head>
