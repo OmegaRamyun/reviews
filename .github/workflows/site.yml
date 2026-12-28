@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node build.mjs
+      - run: ./generator/reviews-gen --from . --to _site --base https://omegaramyun.github.io/reviews
       - name: Publish
         run: |
           cd _site
