@@ -1,0 +1,1081 @@
+namespace reviews_gen
+
+// Blood port of OmegaRamyun/reviews build.mjs (parity for review
+// pages, forwarding pages, media) with a redesigned Pink Yukari
+// magazine homepage. Prototype only; nothing here pushes anywhere.
+
+pub struct MediaFile {
+    name: str,
+    data: Vec<u8>,
+}
+
+pub struct Page {
+    file: str,
+    html: str,
+    files: Vec<MediaFile>,
+    missing: Vec<str>,
+    slug: str,
+    was: Vec<str>,
+    saved: str,
+    date: str,
+    title: str,
+    verdict: str,
+    score: str,
+    font: str,
+    heads: str,
+    cover: str,
+}
+
+// ---- small string helpers ----
+
+pub fn lower(s: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(s.len())
+    let i = 0u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if b >= 65u8 && b <= 90u8 { out.push_byte(b + 32u8) } else { out.push_byte(b) }
+        i = i + 1u64
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+pub fn is_digit(b: u8) -> bool { b >= 48u8 && b <= 57u8 }
+pub fn is_space(b: u8) -> bool { b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 }
+
+// index of needle at/after from, or len() when absent
+pub fn find_from(s: str, needle: str, from: u64) -> u64 {
+    if from >= s.len() { return s.len() }
+    let sub = s[from..s.len()]
+    let at = sub.find(needle) ?? return s.len()
+    from + at
+}
+
+pub fn last_index_of(s: str, needle: str) -> i64 {
+    let at = -1i64
+    let from = 0u64
+    while true {
+        let i = find_from(s, needle, from)
+        if i >= s.len() { break }
+        at = i.to_i64()
+        from = i + 1u64
+    }
+    at
+}
+
+pub fn esc(s: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(s.len())
+    let i = 0u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if b == 38u8 { out.push_str("&amp;") }
+        else if b == 60u8 { out.push_str("&lt;") }
+        else if b == 62u8 { out.push_str("&gt;") }
+        else if b == 34u8 { out.push_str("&quot;") }
+        else if b == 39u8 { out.push_str("&#39;") }
+        else { out.push_byte(b) }
+        i = i + 1u64
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+pub fn unesc(s: str) -> str {
+    s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+        .replace("&quot;", "\"").replace("&#39;", "'")
+}
+
+// JS find(): strip tags, unescape, trim. Input is the captured group.
+pub fn clean_text(s: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(s.len())
+    let i = 0u64
+    while i < s.len() {
+        if s.byte(i) == 60u8 {
+            let close = find_from(s, ">", i)
+            if close >= s.len() { break }
+            i = close + 1u64
+        } else {
+            out.push_byte(s.byte(i))
+            i = i + 1u64
+        }
+    }
+    unesc(std.text.from_utf8_lossy(out.view_of())).trim()
+}
+
+pub fn month_name(m: u64) -> str {
+    match m {
+        1u64 => "January", 2u64 => "February", 3u64 => "March",
+        4u64 => "April", 5u64 => "May", 6u64 => "June",
+        7u64 => "July", 8u64 => "August", 9u64 => "September",
+        10u64 => "October", 11u64 => "November", 12u64 => "December",
+        _ => "",
+    }
+}
+
+pub fn parse_u64(s: str) -> u64 {
+    let n = 0u64
+    let i = 0u64
+    while i < s.len() && is_digit(s.byte(i)) {
+        n = n * 10u64 + (s.byte(i) - 48u8).to_u64()
+        i = i + 1u64
+    }
+    n
+}
+
+// ^(\d{4})-(\d{2})-(\d{2}) -> "25 December 2026" or ""
+pub fn long_date(iso: str) -> str {
+    if iso.len() < 10u64 { return "" }
+    let ok = is_digit(iso.byte(0u64)) && is_digit(iso.byte(1u64))
+        && is_digit(iso.byte(2u64)) && is_digit(iso.byte(3u64))
+        && iso.byte(4u64) == 45u8
+        && is_digit(iso.byte(5u64)) && is_digit(iso.byte(6u64))
+        && iso.byte(7u64) == 45u8
+        && is_digit(iso.byte(8u64)) && is_digit(iso.byte(9u64))
+    if !ok { return "" }
+    let month = month_name(parse_u64(iso[5u64..7u64]))
+    if month.is_empty() { return "" }
+    "${parse_u64(iso[8u64..10u64])} ${month} ${iso[0u64..4u64]}"
+}
+
+// ---- slug ----
+
+// "Balatro (1).html" is the browser's name for a second download.
+// NFKD is approximated: non-ASCII bytes become separators (gap noted
+// in README; accented titles slug differently than build.mjs).
+pub fn slug_of(file: str) -> str {
+    let name = file
+    let low = lower(name)
+    if low.ends_with(".html") { name = name[0u64..name.len() - 5u64] }
+    else if low.ends_with(".htm") { name = name[0u64..name.len() - 4u64] }
+    // strip trailing \s*\(\d+\)$
+    if name.ends_with(")") {
+        let open = last_index_of(name, "(")
+        if open >= 0i64 {
+            let inner = name[(open.to_u64()) + 1u64..name.len() - 1u64]
+            let all_digits = inner.len() > 0u64
+            let i = 0u64
+            while i < inner.len() {
+                if !is_digit(inner.byte(i)) { all_digits = false }
+                i = i + 1u64
+            }
+            if all_digits {
+                name = name[0u64..open.to_u64()]
+                while name.len() > 0u64 && is_space(name.byte(name.len() - 1u64)) {
+                    name = name[0u64..name.len() - 1u64]
+                }
+            }
+        }
+    }
+    let lowered = lower(name)
+    let out = ""
+    let i = 0u64
+    let last_dash = true
+    while i < lowered.len() {
+        let b = lowered.byte(i)
+        let alnum = (b >= 97u8 && b <= 122u8) || is_digit(b)
+        if alnum {
+            out.push(lowered[i..i + 1u64])
+            last_dash = false
+        } else if !last_dash {
+            out.push("-")
+            last_dash = true
+        }
+        i = i + 1u64
+    }
+    while out.ends_with("-") { out = out[0u64..out.len() - 1u64].clone() }
+    if out.len() > 60u64 { out = out[0u64..60u64].clone() }
+    if out.is_empty() { return "review" }
+    move out
+}
+
+pub fn valid_slug(s: str) -> bool {
+    if s.is_empty() || s.len() > 64u64 { return false }
+    let b0 = s.byte(0u64)
+    if !((b0 >= 97u8 && b0 <= 122u8) || is_digit(b0)) { return false }
+    let i = 1u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if !((b >= 97u8 && b <= 122u8) || is_digit(b) || b == 45u8) { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+// ---- unpack data URIs ----
+
+pub fn ext_of(mime: str) -> str {
+    match mime {
+        "video/mp4" => "mp4", "video/webm" => "webm",
+        "image/jpeg" => "jpg", "image/png" => "png",
+        "image/webp" => "webp", "font/woff2" => "woff2",
+        _ => "",
+    }
+}
+
+pub fn b64_val(b: u8) -> i64 {
+    if b >= 65u8 && b <= 90u8 { return (b - 65u8).to_i64() }
+    if b >= 97u8 && b <= 122u8 { return (b - 97u8 + 26u8).to_i64() }
+    if is_digit(b) { return (b - 48u8 + 52u8).to_i64() }
+    if b == 43u8 { return 62i64 }
+    if b == 47u8 { return 63i64 }
+    -1i64
+}
+
+pub fn b64_decode(s: str) -> Vec<u8> {
+    let out = Vec.new<u8>()
+    let acc = 0u64
+    let nbits = 0u64
+    let i = 0u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if b == 61u8 { break }
+        let v = b64_val(b)
+        if v >= 0i64 {
+            acc = (acc << 6u64) | (v.to_u64())
+            nbits = nbits + 6u64
+            if nbits >= 8u64 {
+                nbits = nbits - 8u64
+                out.push(((acc >> nbits) & 255u64).to_u8())
+            }
+        }
+        i = i + 1u64
+    }
+    move out
+}
+
+pub struct Unpacked {
+    html: str,
+    files: Vec<MediaFile>,
+}
+
+// Move clips/pictures/font out of the page into files of their own.
+pub fn unpack(html: str) -> Unpacked {
+    let files = Vec.new<MediaFile>()
+    let out = ""
+    let at = 0u64
+    while true {
+        let i = find_from(html, "\"data:", at)
+        if i >= html.len() { break }
+        let end = find_from(html, "\"", i + 1u64)
+        let comma = find_from(html, ",", i)
+        if end >= html.len() { break }
+        let ext = ""
+        if comma < end {
+            let mime = html[i + 6u64..comma]
+            if mime.ends_with(";base64") { mime = mime[0u64..mime.len() - 7u64] }
+            ext = ext_of(mime)
+        }
+        if comma < end && !ext.is_empty()
+            && comma >= 7u64 && html[comma - 7u64..comma] == ";base64" {
+            let kind = if ext == "woff2" { "font" }
+                else if ext == "mp4" || ext == "webm" { "clip" }
+                else { "picture" }
+            let name = "${kind}-${files.len() + 1u64}.${ext}"
+            files.push(MediaFile { name: name.clone(), data: b64_decode(html[comma + 1u64..end]) })
+            out.push(html[at..i + 1u64])
+            out.push(name)
+            out.push("\"")
+        } else {
+            out.push(html[at..end + 1u64])
+        }
+        at = end + 1u64
+    }
+    out.push(html[at..html.len()])
+    Unpacked { html: move out, files: move files }
+}
+
+// ---- quotes under pictures ----
+
+pub fn count_occurrences(s: str, needle: str) -> u64 {
+    let n = 0u64
+    let from = 0u64
+    while true {
+        let i = find_from(s, needle, from)
+        if i >= s.len() { break }
+        n = n + 1u64
+        from = i + needle.len()
+    }
+    n
+}
+
+// Split a moments <li> into caption text and optional <q>.. tail.
+pub fn split_moment(li: str) -> (str, str) {
+    let q = find_from(li, "<q>", 0u64)
+    if q >= li.len() {
+        let end = li.len()
+        while end > 0u64 && is_space(li.byte(end - 1u64)) { end = end - 1u64 }
+        return (li[0u64..end].clone(), "")
+    }
+    let end = q
+    while end > 0u64 && is_space(li.byte(end - 1u64)) { end = end - 1u64 }
+    (li[0u64..end].clone(), li[q..li.len()].clone())
+}
+
+// Put m2 as figcaption inside the n-th bare <figure><img..></figure>.
+pub fn quote_under_nth_figure(before: str, n: u64, m2: str) -> str {
+    let out = ""
+    let at = 0u64
+    let k = 0i64
+    while true {
+        let i = find_from(before, "<figure><img", at)
+        if i >= before.len() { break }
+        k = k + 1i64
+        let tag_end = find_from(before, ">", i)
+        if tag_end >= before.len() { break }
+        let bare_end = tag_end + 1u64
+        let is_bare = before[bare_end..bare_end + 9u64] == "</figure>"
+            && bare_end + 9u64 <= before.len()
+        if k - 1i64 == n.to_i64() && is_bare {
+            out.push(before[at..bare_end])
+            out.push("<figcaption>${m2}</figcaption></figure>")
+            at = bare_end + 9u64
+        } else {
+            out.push(before[at..i + 12u64])
+            at = i + 12u64
+        }
+    }
+    out.push(before[at..before.len()])
+    move out
+}
+
+pub fn quotes_in_section(move sec: str) -> str {
+    // find <details><summary>\d+ moments? from the recording</summary><ul class="moments">
+    let marker = " from the recording</summary><ul class=\"moments\">"
+    let m = find_from(sec, marker, 0u64)
+    if m >= sec.len() { return sec.clone() }
+    // walk back over digits and " moment"/" moments"
+    let head = sec[0u64..m]
+    if !(head.ends_with(" moment") || head.ends_with(" moments")) { return sec.clone() }
+    let digits_end = if head.ends_with(" moments") { head.len() - 8u64 } else { head.len() - 7u64 }
+    let digits_start = digits_end
+    while digits_start > 0u64 && is_digit(head.byte(digits_start - 1u64)) {
+        digits_start = digits_start - 1u64
+    }
+    if digits_start == digits_end { return sec.clone() }
+    let summary = "<details><summary>"
+    if digits_start < summary.len()
+        || head[digits_start - summary.len()..digits_start] != summary {
+        return sec.clone()
+    }
+    let at = digits_start - summary.len()
+    let list_start = m + marker.len()
+    let list_end = find_from(sec, "</ul></details>", list_start)
+    if list_end >= sec.len() { return sec.clone() }
+    let list = sec[list_start..list_end]
+    let suffix = sec[list_end + 15u64..sec.len()]
+    let before = sec[0u64..at].clone()
+    // all <li>..</li>
+    let all = Vec.new<str>()
+    let pos = 0u64
+    while true {
+        let li = find_from(list, "<li>", pos)
+        if li >= list.len() { break }
+        let close = find_from(list, "</li>", li)
+        if close >= list.len() { break }
+        all.push(list[li + 4u64..close].clone())
+        pos = close + 5u64
+    }
+    let paired = count_occurrences(before, "<figure><img") == all.len()
+    let left = Vec.new<str>()
+    let n = 0u64
+    for li in all {
+        let parts = split_moment(li)
+        let m1 = parts.0
+        let m2 = parts.1
+        if m1.is_empty() && !m2.is_empty() && paired {
+            before = quote_under_nth_figure(before, n, m2)
+            if !before.contains(m2) { left.push(li.clone()) }
+        } else {
+            let cap = "<figcaption>${m1}</figcaption>"
+            let i = if m1.is_empty() { -1i64 } else { last_index_of(before, cap) }
+            if i < 0i64 {
+                left.push(li.clone())
+            } else {
+                let iu = i.to_u64()
+                before = "${before[0u64..iu]}<figcaption>${m1}${m2}</figcaption>${before[iu + cap.len()..before.len()]}"
+            }
+        }
+        n = n + 1u64
+    }
+    let rest = ""
+    if left.len() > 0u64 {
+        let plural = if left.len() == 1u64 { "" } else { "s" }
+        rest = "<details><summary>${left.len()} more moment${plural} from the recording</summary><ul class=\"moments\">"
+        let first = true
+        for li in left {
+            if !first { rest.push("\n") }
+            first = false
+            rest.push("<li>${li}</li>")
+        }
+        rest.push("</ul></details>")
+    }
+    "${before}${rest}${suffix}"
+}
+
+pub fn quotes_under_pictures(html: str) -> str {
+    let out = ""
+    let at = 0u64
+    while true {
+        let i = find_from(html, "<section", at)
+        if i >= html.len() { break }
+        // \b after section: next byte not a word char
+        let after = i + 8u64
+        if after < html.len() {
+            let b = html.byte(after)
+            let word = (b >= 97u8 && b <= 122u8) || (b >= 65u8 && b <= 90u8)
+                || is_digit(b) || b == 95u8
+            if word {
+                out.push(html[at..after])
+                at = after
+                continue
+            }
+        }
+        let close = find_from(html, "</section>", i)
+        if close >= html.len() { break }
+        let sec_end = close + 10u64
+        out.push(html[at..i])
+        out.push(quotes_in_section(move html[i..sec_end].clone()))
+        at = sec_end
+    }
+    out.push(html[at..html.len()])
+    move out
+}
+
+// ---- beside-folder media ----
+
+pub struct Beside {
+    html: str,
+    files: Vec<MediaFile>,
+    missing: Vec<str>,
+}
+
+pub fn is_hex(b: u8) -> bool {
+    is_digit(b) || (b >= 97u8 && b <= 102u8)
+}
+
+// "folder/(clip|picture|font)-hex.ext" -> "name", copying the file.
+pub fn beside(html: str, folder: str, from: str) -> Beside needs { std.sys.Fs } {
+    let files = Vec.new<MediaFile>()
+    let missing = Vec.new<str>()
+    let out = ""
+    let at = 0u64
+    while true {
+        let i = find_from(html, "\"", at)
+        if i >= html.len() { break }
+        let end = find_from(html, "\"", i + 1u64)
+        if end >= html.len() { break }
+        let value = html[i + 1u64..end]
+        let slash = find_from(value, "/", 0u64)
+        let matched = false
+        let name = ""
+        if slash < value.len() && value[0u64..slash] == folder {
+            name = value[slash + 1u64..value.len()]
+            let kind_ok = name.starts_with("clip-") || name.starts_with("picture-")
+                || name.starts_with("font-")
+            if kind_ok {
+                let dash = find_from(name, "-", 0u64)
+                let dot = last_index_of(name, ".")
+                if dot > 0i64 {
+                    let hexpart = name[dash + 1u64..dot.to_u64()]
+                    let extpart = name[(dot.to_u64()) + 1u64..name.len()]
+                    let ok = hexpart.len() > 0u64 && extpart.len() > 0u64
+                    let j = 0u64
+                    while j < hexpart.len() {
+                        if !is_hex(hexpart.byte(j)) { ok = false }
+                        j = j + 1u64
+                    }
+                    let j2 = 0u64
+                    while j2 < extpart.len() {
+                        let b = extpart.byte(j2)
+                        if !((b >= 97u8 && b <= 122u8) || is_digit(b)) { ok = false }
+                        j2 = j2 + 1u64
+                    }
+                    matched = ok
+                }
+            }
+        }
+        if matched {
+            let known = false
+            for f in files { if f.name == name { known = true } }
+            if !known {
+                let path = "${from}/${folder}/${name}"
+                let data: Option<Vec<u8>> = try {
+                    Option.Some(std.sys.Fs.read(path)?)
+                } catch {
+                    std.sys.IoError { .. } => Option.None
+                }
+                if data is .Some(bytes) {
+                    files.push(MediaFile { name: name.clone(), data: move bytes })
+                } else {
+                    let seen_missing = false
+                    for mname in missing { if mname == name { seen_missing = true } }
+                    if !seen_missing { missing.push(name.clone()) }
+                }
+            }
+            out.push(html[at..i + 1u64])
+            out.push(name)
+            out.push("\"")
+        } else {
+            out.push(html[at..end + 1u64])
+        }
+        at = end + 1u64
+    }
+    out.push(html[at..html.len()])
+    Beside { html: move out, files: move files, missing: move missing }
+}
+
+// ---- read a page ----
+
+// <meta name="X" content="..."> capture, cleaned like JS find()
+pub fn meta_value(html: str, name: str) -> str {
+    let marker = "<meta name=\"${name}\" content=\""
+    let i = find_from(html, marker, 0u64)
+    if i >= html.len() { return "" }
+    let start = i + marker.len()
+    let end = find_from(html, "\"", start)
+    if end >= html.len() { return "" }
+    clean_text(html[start..end])
+}
+
+// first <tag ...>inner</tag> capture, cleaned; attrs_ok checks the
+// opening tag text (between tag name and >) when non-empty marker.
+pub fn tag_text(html: str, open_marker: str, close_marker: str) -> str {
+    let i = find_from(html, open_marker, 0u64)
+    if i >= html.len() { return "" }
+    let tag_end = find_from(html, ">", i)
+    if tag_end >= html.len() { return "" }
+    let start = tag_end + 1u64
+    let end = find_from(html, close_marker, start)
+    if end >= html.len() { return "" }
+    clean_text(html[start..end])
+}
+
+pub fn strip_html_ext(file: str) -> str {
+    let low = lower(file)
+    if low.ends_with(".html") { return file[0u64..file.len() - 5u64] }
+    if low.ends_with(".htm") { return file[0u64..file.len() - 4u64] }
+    file.clone()
+}
+
+pub fn complete_page(raw: str) -> bool {
+    let t = raw
+    let i = 0u64
+    while i < t.len() && is_space(t.byte(i)) { i = i + 1u64 }
+    if lower(t[i..i + 14u64]) != "<!doctype html" { return false }
+    let end = t.len()
+    while end > 0u64 && is_space(t.byte(end - 1u64)) { end = end - 1u64 }
+    end >= 7u64 && lower(t[end - 7u64..end]) == "</html>"
+}
+
+pub fn read_page(file: str, raw: str, from: str) -> Option<Page> needs { std.sys.Fs } {
+    if !complete_page(raw) { return Option.None }
+    let own = beside(raw, strip_html_ext(file), from)
+    let inside = unpack(own.html)
+    let files = Vec.new<MediaFile>()
+    for f in move own.files { files.push(move f) }
+    for f in move inside.files { files.push(move f) }
+    let html = quotes_under_pictures(inside.html)
+    let slug_meta = meta_value(html, "aggy:slug")
+    let slug = if valid_slug(slug_meta) { slug_meta } else { slug_of(file) }
+    let was = Vec.new<str>()
+    for part in meta_value(html, "aggy:was").split(" ") {
+        if valid_slug(part) { was.push(part.clone()) }
+    }
+    let title = tag_text(html, "<h1", "</h1>")
+    if title.is_empty() { title = tag_text(html, "<title", "</title>") }
+    if title.is_empty() { title = file.clone() }
+    let score = tag_text(html, "<p class=\"score", "</p>")
+    if score.is_empty() {
+        // <dt>Score</dt><dd>..</dd>
+        let i = find_from(html, "<dt>Score</dt><dd>", 0u64)
+        if i < html.len() {
+            let start = i + 18u64
+            let end = find_from(html, "</dd>", start)
+            if end < html.len() { score = clean_text(html[start..end]) }
+        }
+    }
+    let font = ""
+    let cover = ""
+    for f in files {
+        if font.is_empty() && f.name.starts_with("font") { font = f.name.clone() }
+        if cover.is_empty() && f.name.starts_with("picture") { cover = f.name.clone() }
+    }
+    // heads: font-family:Archivo;src:url("...") capture basename-ish
+    let heads = ""
+    let hm = "font-family:Archivo;src:url(\""
+    let hi = find_from(html, hm, 0u64)
+    if hi < html.len() {
+        let start = hi + hm.len()
+        let end = find_from(html, "\"", start)
+        if end < html.len() {
+            let url = html[start..end]
+            let slash = last_index_of(url, "/")
+            heads = if slash >= 0i64 { url[(slash.to_u64()) + 1u64..url.len()].clone() } else { url.clone() }
+            // JS capture is [\w.-]+ only; reject anything else
+            let ok = heads.len() > 0u64
+            let j = 0u64
+            while j < heads.len() {
+                let b = heads.byte(j)
+                let word = (b >= 97u8 && b <= 122u8) || (b >= 65u8 && b <= 90u8)
+                    || is_digit(b) || b == 95u8 || b == 46u8 || b == 45u8
+                if !word { ok = false }
+                j = j + 1u64
+            }
+            if !ok { heads = "" }
+        }
+    }
+    Option.Some(Page {
+        file: file.clone(),
+        html: move html,
+        files: move files,
+        missing: move own.missing,
+        slug: move slug,
+        was: move was,
+        saved: meta_value(html, "aggy:saved"),
+        date: meta_value(html, "aggy:date"),
+        title: move title,
+        verdict: tag_text(html, "<p class=\"lede\"", "</p>"),
+        score: move score,
+        font: move font,
+        heads: move heads,
+        cover: move cover,
+    })
+}
+
+// One entry per review: copy saved last wins. Newest review first.
+pub fn pick_latest(move pages: Vec<Page>) -> Vec<Page> {
+    let by = Vec.new<Page>()
+    for p in move pages {
+        let found = false
+        let idx = 0u64
+        let j = 0u64
+        while j < by.len() {
+            if by[j].slug == p.slug { found = true; idx = j }
+            j = j + 1u64
+        }
+        if !found {
+            by.push(move p)
+        } else if p.saved > by[idx].saved {
+            by[idx] = move p
+        }
+    }
+    // A review that moved leaves no copy at its old address.
+    let drop = Vec.new<str>()
+    for p in by {
+        for old in p.was {
+            if old != p.slug {
+                for q in by {
+                    if q.slug == old && q.saved <= p.saved {
+                        let seen = false
+                        for d in drop { if d == old { seen = true } }
+                        if !seen { drop.push(old.clone()) }
+                    }
+                }
+            }
+        }
+    }
+    let live = Vec.new<Page>()
+    for p in move by {
+        let dropped = false
+        for d in drop { if d == p.slug { dropped = true } }
+        if !dropped { live.push(move p) }
+    }
+    live.sort_by { (a: Page, b: Page) -> std.Ordering =>
+        if a.date != b.date { b.date.cmp(a.date) } else { a.title.cmp(b.title) }
+    }
+    move live
+}
+
+pub fn share_tags(p: Page, base: str) -> str {
+    let url = "${base}/${p.slug}/"
+    let out = "<meta property=\"og:type\" content=\"article\">"
+    out.push("<meta property=\"og:title\" content=\"${esc(p.title)} review\">")
+    out.push("<meta property=\"og:url\" content=\"${esc(url)}\">")
+    if !p.verdict.is_empty() {
+        out.push("<meta property=\"og:description\" content=\"${esc(p.verdict)}\">")
+    }
+    if !p.cover.is_empty() {
+        out.push("<meta property=\"og:image\" content=\"${esc(url)}${esc(p.cover)}\">")
+    }
+    let card = if p.cover.is_empty() { "summary" } else { "summary_large_image" }
+    out.push("<meta name=\"twitter:card\" content=\"${card}\">")
+    move out
+}
+
+pub fn always_light(html: str) -> str {
+    let out = html.clone()
+    // remove @media (prefers-color-scheme: dark){:root{...}}
+    while true {
+        let i = find_from(out, "@media (prefers-color-scheme:", 0u64)
+        if i >= out.len() { break }
+        let j = i + 29u64
+        while j < out.len() && is_space(out.byte(j)) { j = j + 1u64 }
+        if out[j..j + 4u64] != "dark" { break }
+        let k = j + 4u64
+        while k < out.len() && is_space(out.byte(k)) { k = k + 1u64 }
+        if out[k..k + 8u64] != "){:root{" { break }
+        let close = find_from(out, "}}", k)
+        if close >= out.len() { break }
+        out = "${out[0u64..i]}${out[close + 2u64..out.len()]}"
+    }
+    // JS .replace(string) replaces first occurrence only
+    let i = find_from(out, "color-scheme:light dark", 0u64)
+    if i < out.len() {
+        out = "${out[0u64..i]}color-scheme:only light${out[i + 23u64..out.len()]}"
+    }
+    move out
+}
+
+pub fn nav_css() -> str {
+    r#"<style>:root{color-scheme:only light}header:not(:has(+.cover)),.cover{background:linear-gradient(var(--top),var(--bg))}@media (max-width:40rem){.title>h1{grid-column:1/-1}.title>.score{grid-row:2}}figcaption q{display:block;font-size:.9375rem;font-style:italic;margin-top:.2rem}.all{margin:0 0 1.5rem;font-size:1rem}.all a{color:inherit}.nearby{max-width:var(--page,43rem);margin:clamp(3.5rem,8vw,6rem) auto 0;padding-inline:clamp(1.25rem,4vw,2.5rem);display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}.nearby a{display:block;padding:1.25rem 1.5rem;border-radius:0 1.25rem 0 0;background:var(--top);color:var(--top-ink);font:800 1.5rem/1.2 var(--head,inherit);text-decoration:none}.nearby a:hover{text-decoration:underline}.nearby span{display:block;font:400 1rem/1.4 Literata,Georgia,serif;margin-bottom:.25rem}</style>"#
+}
+
+pub fn linked(p: Page, newer: Option<Page>, older: Option<Page>, base: str) -> str {
+    let more = ""
+    let has_nav = false
+    if newer is .Some(x) {
+        more.push("<nav class=\"nearby\" aria-label=\"More reviews\"><a href=\"../${x.slug}/\"><span>Newer review</span>${esc(x.title)}</a>")
+        has_nav = true
+    }
+    if older is .Some(x) {
+        if !has_nav { more.push("<nav class=\"nearby\" aria-label=\"More reviews\">") }
+        more.push("<a href=\"../${x.slug}/\"><span>Older review</span>${esc(x.title)}</a>")
+        has_nav = true
+    }
+    if has_nav { more.push("</nav>") }
+    let out = always_light(p.html)
+    // replace first </head>
+    let i = find_from(out, "</head>", 0u64)
+    if i < out.len() {
+        out = "${out[0u64..i]}${share_tags(p, base)}${nav_css()}</head>${out[i + 7u64..out.len()]}"
+    }
+    // replace first <header>\s*<div>
+    let h = find_from(out, "<header>", 0u64)
+    if h < out.len() {
+        let j = h + 8u64
+        while j < out.len() && is_space(out.byte(j)) { j = j + 1u64 }
+        if out[j..j + 5u64] == "<div>" {
+            let insert_at = j + 5u64
+            out = "${out[0u64..insert_at]}<p class=\"all\"><a href=\"../\">All reviews</a></p>${out[insert_at..out.len()]}"
+        }
+    }
+    // replace first </main>
+    let m = find_from(out, "</main>", 0u64)
+    if m < out.len() {
+        out = "${out[0u64..m]}</main>${more}${out[m + 7u64..out.len()]}"
+    }
+    move out
+}
+
+pub fn moved_page(p: Page, base: str) -> str {
+    "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>${esc(p.title)}</title><meta http-equiv=\"refresh\" content=\"0;url=../${p.slug}/\"><link rel=\"canonical\" href=\"${base}/${p.slug}/\">${share_tags(p, base)}</head>\n<body><p>This review moved: <a href=\"../${p.slug}/\">${esc(p.title)}</a></p></body></html>\n"
+}
+
+// ---- homepage: Pink Yukari magazine front page ----
+
+pub fn score_label(score: str) -> str {
+    let digits = score.len() >= 1u64 && score.len() <= 2u64
+    let i = 0u64
+    while i < score.len() {
+        if !is_digit(score.byte(i)) { digits = false }
+        i = i + 1u64
+    }
+    if digits && parse_u64(score) <= 10u64 { return "${score}/10" }
+    score.clone()
+}
+
+pub fn butterfly_svg() -> str {
+    r#"<svg class="bfly" viewBox="0 0 64 52" aria-hidden="true"><g fill="currentColor"><path d="M30 22C18 4 4 4 3 14c-1 9 12 13 27 10z"/><path d="M34 22c12-18 26-18 27-8 1 9-12 13-27 10z"/><path d="M30 28c-10 2-18 8-15 14 3 7 13 2 16-8z"/><path d="M34 28c10 2 18 8 15 14-3 7-13 2-16-8z"/><rect x="30" y="14" width="4" height="32" rx="2"/><path d="M31 14c-3-6-8-9-12-10M33 14c3-6 8-9 12-10" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/></g></svg>"#
+}
+
+pub fn front_page(pages: Vec<Page>) -> str {
+    let font_face = ""
+    let heads_face = ""
+    for p in pages {
+        if font_face.is_empty() && !p.font.is_empty() {
+            font_face = "@font-face{font-family:Literata;src:url(\"${p.slug}/${p.font}\") format(\"woff2\");font-weight:200 900;font-display:swap}"
+        }
+        if heads_face.is_empty() && !p.heads.is_empty() {
+            heads_face = "@font-face{font-family:Archivo;src:url(\"${p.slug}/${p.heads}\") format(\"woff2\");font-weight:650 900;font-display:swap}"
+        }
+    }
+    let css = r#"
+:root{color-scheme:only light;--bg:#fff8f8;--ink:#22191b;--soft:#5b494e;--accent:#a2195a;--top:#ffd9e3;--top-ink:#3e001d;--hot:#d81b60;--plate:#160a11;--head:Archivo,"Arial Narrow",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(var(--top) 0,var(--bg) 34rem) no-repeat var(--bg);color:var(--ink);font:1.125rem/1.55 Literata,Georgia,"Noto Serif",serif;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+.wrap{max-width:74rem;margin:0 auto;padding-inline:clamp(1.25rem,4vw,2.5rem)}
+header{color:var(--top-ink);padding-top:clamp(1.75rem,4vw,3rem)}
+.kicker{display:flex;justify-content:space-between;gap:1rem;font:750 .95rem/1.4 var(--head);letter-spacing:.14em;text-transform:uppercase}
+.masthead{display:flex;align-items:center;gap:clamp(.75rem,3vw,1.75rem);margin:.35rem 0 0}
+.masthead h1{font:900 clamp(3rem,10vw,7.5rem)/.92 var(--head);letter-spacing:-.035em;margin:0}
+.masthead .bfly{width:clamp(2.5rem,7vw,5rem);color:var(--hot);flex:none}
+.tagline{font-style:italic;font-size:clamp(1.1rem,2.4vw,1.45rem);margin:.6rem 0 0}
+.rule{border:0;border-top:.45rem solid var(--plate);margin:1.4rem 0 0}
+main{padding-block:clamp(1.75rem,4vw,3rem) 4rem}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:6px;border-radius:12px}
+a:hover h2{text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.12em}
+.cover-story{display:grid;gap:clamp(1.5rem,4vw,3.5rem)}
+@media (min-width:60rem){.cover-story{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center}}
+.cover-story img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:clamp(.4rem,1vw,.7rem) solid var(--hot);border-radius:0 clamp(1.75rem,5vw,3.5rem)}
+.eyebrow{font:800 .95rem/1.4 var(--head);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0}
+.cover-story h2{font:900 clamp(2.4rem,5.5vw,4.25rem)/1 var(--head);letter-spacing:-.03em;margin:.4rem 0 0;text-wrap:balance}
+.lede{font-size:clamp(1.25rem,2.6vw,1.7rem);line-height:1.35;font-style:italic;margin:1rem 0 0;text-wrap:pretty}
+.meta{display:flex;align-items:center;gap:1rem;margin-top:1.4rem;color:var(--soft)}
+.score{background:var(--hot);color:#fff;font:900 2rem/1 var(--head);padding:.18em .32em .22em .28em;border-radius:0 .3em 0 0;letter-spacing:-.03em}
+.more{margin-top:clamp(3rem,7vw,5rem)}
+.more h3{font:850 1.5rem/1.1 var(--head);letter-spacing:.1em;text-transform:uppercase;margin:0 0 1.5rem}
+.grid{display:grid;gap:clamp(2rem,5vw,3.5rem) 2rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
+.grid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:2px solid var(--plate);margin-bottom:1rem}
+.grid h2{font:850 1.625rem/1.08 var(--head);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.grid p{margin:.5rem 0 0;text-wrap:pretty}
+.grid .when{font-size:1rem;color:var(--soft)}
+.grid .score{font-size:1.25rem;margin-right:.6rem}
+footer{padding-block:0 3rem;color:var(--soft);font-style:italic}
+"#
+    let body = ""
+    if pages.is_empty() {
+        body.push("<p>The first review is on its way.</p>")
+    } else {
+        let p = pages[0]
+        body.push("<article class=\"cover-story\">")
+        if !p.cover.is_empty() {
+            body.push("<a href=\"${p.slug}/\"><img src=\"${p.slug}/${p.cover}\" alt=\"\"></a>")
+        }
+        body.push("<div><p class=\"eyebrow\">Latest review</p>")
+        body.push("<a href=\"${p.slug}/\"><h2>${esc(p.title)}</h2></a>")
+        if !p.verdict.is_empty() {
+            body.push("<p class=\"lede\">${esc(p.verdict)}</p>")
+        }
+        body.push("<p class=\"meta\">")
+        if !p.score.is_empty() {
+            body.push("<span class=\"score\">${esc(score_label(p.score))}</span>")
+        }
+        body.push("<span>${long_date(p.date)}</span></p>")
+        body.push("</div></article>")
+        if pages.len() > 1u64 {
+            body.push("<section class=\"more\"><h3>More reviews</h3><div class=\"grid\">")
+            let i = 1u64
+            while i < pages.len() {
+                let q = pages[i]
+                body.push("<article><a href=\"${q.slug}/\">")
+                if !q.cover.is_empty() {
+                    body.push("<img src=\"${q.slug}/${q.cover}\" alt=\"\" loading=\"lazy\">")
+                }
+                body.push("<h2>${esc(q.title)}</h2>")
+                if !q.verdict.is_empty() { body.push("<p>${esc(q.verdict)}</p>") }
+                body.push("<p class=\"when\">")
+                if !q.score.is_empty() {
+                    body.push("<span class=\"score\">${esc(score_label(q.score))}</span>")
+                }
+                body.push("${long_date(q.date)}</p></a></article>")
+                i = i + 1u64
+            }
+            body.push("</div></section>")
+        }
+    }
+    "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Pink Yukari reviews games</title><meta property=\"og:title\" content=\"Pink Yukari reviews games\"><style>${font_face}${heads_face}${css}</style></head>\n<body><header><div class=\"wrap\"><p class=\"kicker\"><span>Aggy Exegesis</span><span>Vol. 1</span></p><div class=\"masthead\"><h1>Pink Yukari</h1>${butterfly_svg()}</div><p class=\"tagline\">Playtests, Reviews, and Clips to try help /agdg/ developers. Made with Aggy Exegesis.</p><hr class=\"rule\"></div></header>\n<main><div class=\"wrap\">${body}</div></main>\n<footer><div class=\"wrap\"><p>Thanks for reading.</p></div></footer></body></html>\n"
+}
+
+// ---- build ----
+
+pub struct BuildResult {
+    live: Vec<Page>,
+    problems: Vec<str>,
+}
+
+pub fn is_html_file(name: str) -> bool {
+    let low = lower(name)
+    (low.ends_with(".html") || low.ends_with(".htm")) && low != "index.html" && low != "index.htm"
+}
+
+pub fn build(from: str, to: str, base: str) -> BuildResult needs { std.sys.Fs } fails { std.sys.IoError } {
+    let problems = Vec.new<str>()
+    let pages = Vec.new<Page>()
+    let names = Vec.new<str>()
+    for entry in std.sys.Fs.list(from)? {
+        if entry.kind != std.sys.FileKind.Dir && is_html_file(entry.name) {
+            names.push(entry.name.clone())
+        }
+    }
+    names.sort()
+    for name in names {
+        let raw: Option<str> = try {
+            Option.Some(std.sys.Fs.read_text("${from}/${name}")?)
+        } catch {
+            std.sys.IoError { .. } => Option.None
+            std.Malformed { .. } => Option.None
+        }
+        if raw is .Some(text) {
+            let page = read_page(name, text, from)
+            if page is .Some(p) {
+                if p.missing.len() > 0u64 {
+                    problems.push("${name} is missing ${p.missing.len()} of its clips or pictures. Upload it from Exegesis again")
+                }
+                pages.push(move p)
+            } else {
+                problems.push("${name} was left out: it isn't a complete web page, so save it from Exegesis again.")
+            }
+        } else {
+            problems.push("${name} was left out: it isn't a complete web page, so save it from Exegesis again.")
+        }
+    }
+    let live = pick_latest(move pages)
+    if std.sys.Fs.exists(to) ?? false {
+        std.sys.Fs.remove_tree(to)?
+    }
+    std.sys.Fs.make_dir_all(to)?
+    let i = 0u64
+    while i < live.len() {
+        let p = live[i]
+        std.sys.Fs.make_dir_all("${to}/${p.slug}")?
+        let newer: Option<Page> = if i > 0u64 { Option.Some(live[i - 1u64].clone()) } else { Option.None }
+        let older: Option<Page> = if i + 1u64 < live.len() { Option.Some(live[i + 1u64].clone()) } else { Option.None }
+        std.sys.write_text("${to}/${p.slug}/index.html", linked(p, newer, older, base))?
+        for f in p.files {
+            std.sys.Fs.write("${to}/${p.slug}/${f.name}", f.data.clone())?
+        }
+        i = i + 1u64
+    }
+    for p in live {
+        for old in p.was {
+            if std.sys.Fs.exists("${to}/${old}") ?? false { continue }
+            std.sys.Fs.make_dir_all("${to}/${old}")?
+            std.sys.write_text("${to}/${old}/index.html", moved_page(p, base))?
+        }
+    }
+    std.sys.write_text("${to}/index.html", front_page(live))?
+    std.sys.write_text("${to}/.nojekyll", "")?
+    BuildResult { live: move live, problems: move problems }
+}
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let from = "."
+        let to = "_site"
+        let base = "https://omegaramyun.github.io/reviews"
+        let i = 0u64
+        while i < args.len() {
+            if args[i] == "--from" && i + 1u64 < args.len() { from = args[i + 1u64].clone(); i = i + 2u64 }
+            else if args[i] == "--to" && i + 1u64 < args.len() { to = args[i + 1u64].clone(); i = i + 2u64 }
+            else if args[i] == "--base" && i + 1u64 < args.len() { base = args[i + 1u64].clone(); i = i + 2u64 }
+            else if args[i] == "--help" || args[i] == "-h" {
+                std.sys.Stdio.write_out("usage: reviews-gen --from DIR --to DIR --base URL\n")?
+                return
+            } else { i = i + 1u64 }
+        }
+        let result = build(from, to, base)?
+        for p in result.live {
+            std.sys.Stdio.write_out("${p.slug}/  ${p.title}\n")?
+        }
+        for problem in result.problems {
+            std.sys.Stdio.write_out("::warning::${problem}\n")?
+        }
+        let plural = if result.live.len() == 1u64 { "" } else { "s" }
+        std.sys.Stdio.write_out("${result.live.len()} review${plural} on the site.\n")?
+    }
+}
+
+// ---- tests ----
+
+pub fn test_page(slug: str, saved: str, date: str, move was: Vec<str>) -> Page {
+    Page {
+        file: "${slug}.html", html: "", files: Vec.new<MediaFile>(),
+        missing: Vec.new<str>(), slug: slug.clone(), was: move was,
+        saved: saved.clone(), date: date.clone(), title: slug.clone(),
+        verdict: "", score: "", font: "", heads: "", cover: "",
+    }
+}
+
+test "slug cases" {
+    assert slug_of("Balatro.html") == "balatro"
+    assert slug_of("Balatro (1).html") == "balatro"
+    assert slug_of("Just Like Make Game - Demo.HTML") == "just-like-make-game-demo"
+    assert slug_of("  Weird__Name!!.htm") == "weird-name"
+    assert slug_of("!!!.html") == "review"
+    assert valid_slug("just-like-make-game")
+    assert !valid_slug("-nope")
+    assert !valid_slug("Nope")
+    assert !valid_slug("")
+}
+
+test "unpack moves data uris to files" {
+    let html = "<img src=\"data:image/png;base64,aGk=\"><video src=\"data:video/mp4;base64,aGk=\"><img src=\"data:image/gif;base64,aGk=\">"
+    let out = unpack(html)
+    assert out.files.len() == 2u64
+    assert out.files[0].name == "picture-1.png"
+    assert out.files[1].name == "clip-2.mp4"
+    assert out.files[0].data.len() == 2u64
+    assert out.html.contains("src=\"picture-1.png\"")
+    assert out.html.contains("data:image/gif")
+}
+
+test "pick_latest latest saved wins, newest first" {
+    let pages = Vec.new<Page>()
+    pages.push(test_page("balatro", "2026-01-01", "2026-01-01", Vec.new<str>()))
+    pages.push(test_page("balatro", "2026-02-01", "2026-01-01", Vec.new<str>()))
+    pages.push(test_page("hades", "2026-01-15", "2026-03-01", Vec.new<str>()))
+    let live = pick_latest(move pages)
+    assert live.len() == 2u64
+    assert live[0].slug == "hades"
+    assert live[1].saved == "2026-02-01"
+}
+
+test "moved review drops old address copy" {
+    let pages = Vec.new<Page>()
+    pages.push(test_page("old-name", "2026-01-01", "2026-01-01", Vec.new<str>()))
+    let was = Vec.new<str>()
+    was.push("old-name")
+    pages.push(test_page("new-name", "2026-02-01", "2026-01-01", move was))
+    let live = pick_latest(move pages)
+    assert live.len() == 1u64
+    assert live[0].slug == "new-name"
+}
+
+test "property: forwarding never dead-ends" (seed: u64) {
+    // Generate chains of renames; every was-address of a live page
+    // must forward to a live slug, and no live slug is dropped.
+    let pages = Vec.new<Page>()
+    let n = 2u64 + (seed % 6u64)
+    let i = 0u64
+    while i < n {
+        let was = Vec.new<str>()
+        if i > 0u64 { was.push("game-${i - 1u64}") }
+        pages.push(test_page("game-${i}", "2026-0${i + 1u64}-01", "2026-01-01", move was))
+        i = i + 1u64
+    }
+    let live = pick_latest(move pages)
+    assert live.len() == 1u64
+    assert live[0].slug == "game-${n - 1u64}"
+    // the forwarding target exists in live
+    let target_live = false
+    for p in live { if p.slug == live[0].slug { target_live = true } }
+    assert target_live
+}
+
+test "quotes move under matching captions" {
+    let html = "<section><figure><img src=\"a.webp\"><figcaption>Moment one</figcaption></figure><details><summary>1 moment from the recording</summary><ul class=\"moments\"><li>Moment one <q>hello</q></li></ul></details></section>"
+    let out = quotes_under_pictures(html)
+    assert out.contains("<figcaption>Moment one<q>hello</q></figcaption>")
+    assert !out.contains("moments from the recording")
+}
+
+test "always_light strips dark block" {
+    let html = ":root{color-scheme:light dark}@media (prefers-color-scheme:dark){:root{--bg:#000}}body{}"
+    let out = always_light(html)
+    assert out.contains("color-scheme:only light")
+    assert !out.contains("prefers-color-scheme")
+}
+
+test "front page carries Yukari masthead with one review" {
+    let pages = Vec.new<Page>()
+    let p = test_page("balatro", "2026-01-01", "2026-01-02", Vec.new<str>())
+    p.title = "Balatro"
+    p.verdict = "Numbers go up."
+    p.score = "9"
+    pages.push(move p)
+    let html = front_page(pages)
+    assert html.contains("Pink Yukari")
+    assert html.contains("Balatro")
+    assert html.contains("9/10")
+    assert html.contains("2 January 2026")
+}

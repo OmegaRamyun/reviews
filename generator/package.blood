@@ -1,0 +1,5 @@
+Package {
+    name: "reviews_gen"
+    version: "0.1.0"
+    entry: "reviews_gen.main"
+}
