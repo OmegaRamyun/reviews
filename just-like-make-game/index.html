@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just Like Make Game - Demo review</title><meta name="aggy:slug" content="just-like-make-game"><meta name="aggy:was" content="just-like-my-game"><meta name="aggy:date" content="2026-12-25T21:00:17.516Z"><meta name="aggy:saved" content="2026-12-25T23:49:20.423Z"><style>@font-face{font-family:Literata;src:url("font-f57ea3a11f858436.woff2") format("woff2");font-weight:200 900;font-display:swap}@font-face{font-family:Archivo;src:url("font-4664124e02a5b277.woff2") format("woff2");font-weight:650 900;font-display:swap}
+:root{color-scheme:only light;--page:60rem;--bg:#fff8f8;--ink:#22191b;--soft:#5b494e;--line:#e6d0d6;--accent:#a2195a;--top:#ffd9e3;--top-ink:#3e001d;--unchecked:#ffe1ea;--hot:#d81b60;--plate:#160a11;--strip:#f3dbe2;--strip2:#e9c9d3;--head:Archivo,"Arial Narrow",Arial,sans-serif}
+
+*{box-sizing:border-box}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:1.1875rem/1.7 Literata,Georgia,"Noto Serif",serif;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+header>div{max-width:74rem;margin:0 auto;padding:1.75rem clamp(1.25rem,4vw,2.5rem) clamp(1.5rem,3vw,2.25rem)}
+header{background:var(--top);color:var(--top-ink)}
+.title{margin-top:clamp(1rem,3vw,2rem);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem clamp(1rem,4vw,3rem);align-items:end}
+.title>:is(h1,.lede,dl):not(:has(~.score)){grid-column:1/-1}
+h1{font:900 clamp(2.75rem,9vw,7rem)/.92 var(--head);letter-spacing:-.035em;word-spacing:.08em;margin:0;text-wrap:balance}
+.lede{grid-column:1;font-size:clamp(1.25rem,2.4vw,1.75rem);line-height:1.35;font-style:italic;margin:.9rem 0 0;max-width:36rem;text-wrap:balance}
+.score{grid-column:2;grid-row:1/3;align-self:end;margin:0;padding:.14em .28em .16em .24em;background:var(--hot);color:#fff;border-radius:0 .32em 0 0;font:900 clamp(3.5rem,10vw,8rem)/.9 var(--head);letter-spacing:-.04em}
+.score small{margin-left:.08em;font-size:.32em;font-weight:700;letter-spacing:0}
+.score.words{font-size:clamp(1.5rem,4vw,2.5rem);line-height:1.1;letter-spacing:-.02em}
+dl{grid-column:1/-1;display:flex;flex-wrap:wrap;margin:1.5rem 0 0;font-size:1rem;line-height:1.4}
+dl div{flex:1 1 auto;padding:.4rem .9rem;background:var(--strip);color:var(--ink)}dl div:nth-child(even){background:var(--strip2)}
+dt{display:inline;font:750 1rem/1.4 var(--head)}dt::after{content:": "}dd{display:inline;margin:0}
+.cover{margin:0;padding-inline:clamp(0rem,4vw,2.5rem);background:linear-gradient(var(--top) clamp(6rem,20vw,16rem),transparent 0)}
+.cover img{max-width:69rem;margin-inline:auto;max-height:none}
+.cover figcaption{max-width:69rem;margin-inline:auto}
+@media (max-width:40rem){.cover{padding:0}.cover figcaption{padding-inline:1.25rem}dl div{flex-basis:100%}}
+main>*,footer{max-width:40rem;margin-inline:auto}
+main{padding:clamp(2.5rem,6vw,4.5rem) 1.25rem 1rem}
+footer{max-width:42.5rem;padding:4rem 1.25rem 3rem;font-size:1rem;color:var(--soft)}
+section{display:flow-root;scroll-margin-top:1.5rem}
+section+section,section+.spread,.spread+section{margin-top:clamp(2.75rem,5vw,3.75rem)}
+h2{font:850 clamp(1.875rem,3.4vw,2.5rem)/1.05 var(--head);letter-spacing:-.02em;word-spacing:.08em;margin:0 0 .75rem;text-wrap:balance}
+.text>:last-child{margin-bottom:0}
+p{margin:0 0 1em}
+#overview .text,#rapid-overview .text{font-size:1.3125rem;line-height:1.6}
+#overview .text>p:first-of-type::first-letter,#rapid-overview .text>p:first-of-type::first-letter{float:left;font:900 4.500em/.74 var(--head);color:var(--hot);padding:.07em .08em 0 0}
+#verdict .text{font-size:1.3125rem;line-height:1.55}
+a{color:var(--accent);text-underline-offset:.15em}
+.toc{margin-top:2.5rem;margin-bottom:2.75rem;padding-block:1rem;border-block:1px solid var(--line);font:700 1rem/1.9 var(--head)}
+.toc a{white-space:nowrap;margin-right:.9rem}
+ul{list-style:none;margin:0;padding:0}
+.text ul,.text ol{margin:0 0 1em;padding-left:1.25rem}.text ul{list-style:disc}
+.text li{margin-bottom:.5em;padding-left:.25rem}.text li::marker{color:var(--accent)}
+figure{margin:1.75rem 0;min-width:0;scroll-margin-top:1.5rem}
+section>figure:last-child,.row:last-child{margin-bottom:0}
+video,img{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain}
+figure :is(video,img){border:2px solid var(--plate)}
+:is(.wide,.cover) :is(video,img){border:clamp(.4rem,1vw,.7rem) solid var(--hot);border-radius:0 clamp(1.75rem,5vw,3.5rem) 0 0}
+:is(.wide,.cover) img{border-bottom-left-radius:clamp(1.75rem,5vw,3.5rem)}
+video{background:#000}
+.zoom{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+figcaption{max-width:40rem;font:750 1rem/1.35 var(--head);margin-top:.6rem;text-wrap:pretty}
+figcaption span{display:block;margin-top:.6rem}
+figcaption q,.moments q{display:block;font:italic 400 .9375rem/1.45 Literata,Georgia,serif;color:var(--soft);margin-top:.2rem}
+.row{display:grid;gap:1.5rem;margin:1.75rem 0}
+.row:is(.three,.four){gap:1.5rem .75rem;border-top:.5rem solid var(--hot)}.row.four figcaption{font-size:.9375rem}
+.row figure{margin:0}
+details{margin:1.5rem 0 0;font-size:1rem}
+summary{cursor:pointer;color:var(--accent);padding:.6rem 0;width:fit-content}
+summary:focus-visible,a:focus-visible,video:focus-visible,.zoom:focus-visible,dialog button:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.moments li{padding:.75rem 0;border-top:1px solid var(--line)}
+#verdict{border:2px solid var(--plate);border-top:0;border-left:0;border-radius:0 0 2rem 0;padding:0 1.25rem 1.5rem 0}
+#verdict h2{margin:0 -1.25rem 1.25rem 0;padding:.35em .5em .4em;background:var(--hot);color:#fff;border-radius:0 0 0 .5em}
+.mug{float:right;width:clamp(6.5rem,22vw,9rem);margin:.25rem 0 .75rem 1.25rem;border:.45rem solid var(--hot);border-radius:50%;overflow:hidden;shape-outside:circle()}.mug svg{display:block}
+.spine{display:none}
+.unchecked{background:var(--unchecked);border-radius:12px;padding:.75rem 1rem;margin-inline:-1rem}
+dialog{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:clamp(1rem,3vw,2.5rem);border:0;background:rgba(20,8,13,.96);color:#fff}
+dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:1rem;justify-items:center}
+dialog img{width:auto;max-width:100%;max-height:100%;align-self:center}
+dialog p{margin:0;max-width:40rem;text-align:center;font-size:1rem}dialog q{display:block;font-style:italic;opacity:.85}
+dialog div{display:flex;gap:.75rem}
+dialog button{min-height:44px;padding:0 1.25rem;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:none;color:inherit;font:inherit;font-size:1rem;cursor:pointer}
+@media (min-width:40.01rem){
+.side{float:right;width:46%;margin:.45rem 0 1rem 1.75rem}
+.side.left{float:left;margin:.45rem 1.75rem 1rem 0}
+.row{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:68rem){
+.wide,.row,main>.signoff{position:relative;left:50%;width:min(60rem,100vw - 5rem);max-width:none;transform:translateX(-50%)}
+main>.signoff{left:auto;transform:none;width:auto;max-width:60rem}
+.row.three,.row.four{grid-template-columns:repeat(3,minmax(0,1fr))}.row.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.side{width:21rem;margin-right:-10rem}.side.left{margin-left:-10rem}
+.side figcaption{font-size:.9375rem}
+.spread{max-width:60rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2.5rem}.spread.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.spread section+section{margin:0}.spread h2{padding:.35em .5em .4em;background:var(--plate);color:#fff;border-radius:0 .5em 0 0;font-size:1.75rem}
+.spread .text{font-size:1.0625rem;line-height:1.6}
+.spread>.row{grid-column:1/-1;grid-row:2;left:0;width:auto;transform:none;margin-top:2.5rem}
+}
+@media (min-width:80rem){
+body{padding-left:5rem}header,.cover{margin-left:-5rem;padding-left:5rem}.cover{padding-left:7.5rem}
+.spine{display:block;position:fixed;z-index:1;left:1rem;top:1rem;bottom:1rem;width:3rem;background:var(--hot);border:2px solid var(--plate);border-radius:0 1.5rem 1.5rem 1.5rem}
+.spine b{position:absolute;left:.55rem;right:.55rem;top:.55rem;height:15rem;padding:1.1rem 0;border-radius:99px;background:var(--plate);color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:flex-end;font:750 1.0625rem/1 var(--head);letter-spacing:.02em;white-space:nowrap}
+@supports (animation-timeline:scroll()){.spine b{animation:read linear both;animation-timeline:scroll()}}
+}
+@keyframes read{from{top:.55rem}to{top:calc(100% - 15.55rem)}}
+@media print{.spine{display:none}}
+@media (max-width:40rem){
+.row:has(figure+figure){display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-1.25rem;padding:0 1.25rem .75rem;scroll-padding-inline:1.25rem}
+.row:has(figure+figure) figure{flex:0 0 82%;scroll-snap-align:start}
+.spread section+section,.spread>.row{margin-top:2.75rem}
+section:has(>.side){display:flex;flex-direction:column}.side{order:1}.side~:is(figure,.row,details){order:2}
+}
+
+.signoff{position:relative;margin-top:3.5rem;padding:1.5rem 1.25rem 1.25rem;overflow:visible;border-radius:0 2rem 0 0;background:var(--plate);color:#fff}
+.signoff:has(.total){margin-bottom:4rem}
+.signoff h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.signoff ul{display:flex;flex-wrap:wrap;justify-content:center;gap:1.25rem .75rem}
+.signoff li{flex:0 1 calc(33.3% - .75rem);text-align:center;font:750 1.125rem/1.3 var(--head)}
+.signoff svg{display:block;width:100%;margin:.5rem 0 .4rem}
+@media (min-width:40.01rem){.signoff li{flex:1 1 0;max-width:9.500rem}}
+.signoff b{font-size:1.375rem;font-weight:900}.signoff .word{font-size:1.125rem;line-height:1.8rem}
+.signoff i{display:block;height:.7rem;margin-top:.4rem;background:linear-gradient(90deg,#ff4f79 calc(var(--n)*10%),#6d5a62 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 2px),transparent 0 10%);mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 2px),transparent 0 10%)}
+.signoff .total{position:absolute;right:0;top:100%;margin:-1px 0 0;padding:.1em .5em .3em;background:var(--plate);font:800 1.25rem/1.1 var(--head);border-radius:0 0 0 .8em}.signoff .total b{font-size:2em;margin-left:.2em}</style><meta property="og:type" content="article"><meta property="og:title" content="Just Like Make Game - Demo review"><meta property="og:url" content="https://omegaramyun.github.io/reviews/just-like-make-game/"><meta property="og:description" content="Genuinely funny and gorgeous, but made for /agdg/ alone"><meta property="og:image" content="https://omegaramyun.github.io/reviews/just-like-make-game/picture-d4f2dc79bd264cd4.jpg"><meta name="twitter:card" content="summary_large_image"><style>:root{color-scheme:only light}header:not(:has(+.cover)),.cover{background:linear-gradient(var(--top),var(--bg))}@media (max-width:40rem){.title>h1{grid-column:1/-1}.title>.score{grid-row:2}}figcaption q{display:block;font-size:.9375rem;font-style:italic;margin-top:.2rem}.all{margin:0 0 1.5rem;font-size:1rem}.all a{color:inherit}.nearby{max-width:var(--page,43rem);margin:clamp(3.5rem,8vw,6rem) auto 0;padding-inline:clamp(1.25rem,4vw,2.5rem);display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}.nearby a{display:block;padding:1.25rem 1.5rem;border-radius:0 1.25rem 0 0;background:var(--top);color:var(--top-ink);font:800 1.5rem/1.2 var(--head,inherit);text-decoration:none}.nearby a:hover{text-decoration:underline}.nearby span{display:block;font:400 1rem/1.4 Literata,Georgia,serif;margin-bottom:.25rem}</style></head>
+<body>
+<div class="spine" aria-hidden="true"><b>Review</b></div>
+<header><div><p class="all"><a href="../">All reviews</a></p>
+<div class="title"><h1>Just Like Make Game - Demo</h1>
+<p class="lede">Genuinely funny and gorgeous, but made for /agdg/ alone</p><p class="score" aria-label="Score: 7">7<small>/10</small></p>
+<dl><div><dt>Who it&#39;s for</dt><dd>/agdg/ regulars who know the threads</dd></div><div><dt>Played at</dt><dd>Christmas Stream</dd></div><div><dt>Reviewed</dt><dd>25 December 2026</dd></div></dl>
+</div></div></header>
+<figure class="cover"><img src="picture-d4f2dc79bd264cd4.jpg" alt="Just Like Make Game - Demo"><figcaption>Title Screen!<q>We are now live.</q></figcaption></figure>
+<main>
+<section id="overview" aria-label="Overview">
+<figure class="side"><img src="picture-165848c562cffa4f.webp" alt="An Aggy Visual Novel..." loading="lazy"><figcaption>An Aggy Visual Novel...<q>It&#39;s just as awful as it sounds.</q></figcaption></figure>
+<div class="text"><p>This is Just Like Make Game, Kritz&#39;s amateur visual novel based on thread personalities from 4chan. I joked that it&#39;s &#39;just as awful as it sounds&#39;. I&#39;d already played the opening and came back because parts of it made me laugh. The hook is the in-jokes: receipt protocol, demo days and everyone counting everything.</p></div>
+</section>
+<nav class="toc" aria-label="Sections"><a href="#character">Character</a> <a href="#controls">Controls</a> <a href="#feel">Game feel</a> <a href="#graphics">Graphics</a> <a href="#audio">Sound</a> <a href="#story">Story and writing</a> <a href="#context">Context</a> <a href="#good">The good</a> <a href="#bad">The bad</a> <a href="#ugly">The ugly</a> <a href="#feedback">Feedback</a> <a href="#questions">Open questions</a> <a href="#verdict">Verdict</a></nav>
+<section id="character">
+<h2>Character</h2>
+<figure class="side left"><img src="picture-ddae7aa82a4eae23.webp" alt="The name entry only accepted Anonymous. This joke made me laugh but I was also expecting it to actually work!" loading="lazy"><figcaption>The name entry only accepted Anonymous. This joke made me laugh but I was also expecting it to actually work!<q>Doesn&#39;t let me put in anything other than anonymous.</q></figcaption></figure>
+<div class="text"><p>You play as &quot;Anon&quot;. This gag makes sense for an /agdg/ game but confused me at first, because I was expecting a normal name entry. A lot of the girls are incredibly cute! This is spooky. I don&#39;t know how to feel that my heart raced when seeing a girl based on some dude from 4chan.</p></div>
+<figure class="wide" id="clip-8"><video controls playsinline preload="metadata" width="960" height="540" poster="picture-beb95947372e5b54.webp" src="clip-c17f2a2b3471c607.mp4" aria-label="HELL YEAH LOOK AT THAT">Your browser can't play this clip.</video><figcaption>HELL YEAH LOOK AT THAT<q>Oh, who is this?</q></figcaption></figure>
+</section>
+<section id="controls">
+<h2>Controls</h2>
+<div class="text"><p>On my first run the hook gag read as broken input. I kept clicking because &#39;it&#39;s a hook, so, yes, I was expecting it to hook&#39;. On the replay I loved it (<a href="#clip-1">watch the clip</a>), but the first time I swore at it for a good while. Clickable moments vanished while I was still reading, twice. I also had to hunt for the dossier tab, and the name entry wouldn&#39;t accept anything but Anonymous.</p></div>
+<figure id="clip-7"><video controls playsinline preload="metadata" width="960" height="540" poster="picture-ec8d7406dbdba1c4.webp" src="clip-63be4e5d48d50b3b.mp4" aria-label="Missed clickable!">Your browser can't play this clip.</video><figcaption>Missed clickable!<q>Oh, did I miss it?</q></figcaption></figure>
+<div class="row"><figure><img src="picture-170e93163c3d7b22.webp" alt="On first play the hook gag felt like broken input." loading="lazy"><figcaption>On first play the hook gag felt like broken input.<q>So, yes, I was expecting it to hook.</q></figcaption></figure>
+<figure><img src="picture-b6774897d20d2ea8.webp" alt="The dossier tab was hard to find." loading="lazy"><figcaption>The dossier tab was hard to find.<q>Where do I go for the dossier?</q></figcaption></figure></div>
+</section>
+<section id="feel">
+<h2>Game feel</h2>
+<div class="text"><p>Everything is incredibly bouncy and poppy. It&#39;s a great style for a &quot;Slop&quot; game.</p></div>
+<figure class="wide"><img src="picture-0491bef3ed4f3735.webp" alt="I loved the low-poly look on Kanna&#39;s little thing. I spun it repeatedly." loading="lazy"><figcaption>I loved the low-poly look on Kanna&#39;s little thing. I spun it repeatedly.<q>I do love the little low poly kinda model here.</q></figcaption></figure>
+</section>
+<section id="graphics">
+<h2>Graphics</h2>
+<div class="text"><p>The art style is &#39;really fucking cool… for a slop game, this is actually awesome&#39;. I love the print look and the W face. One problem is the polygonal box outline around the characters, which I found distracting.</p></div>
+<figure class="wide" id="clip-4"><video controls playsinline preload="metadata" width="960" height="540" poster="picture-1dacbff1f31415ff.webp" src="clip-eacda936d6110f94.mp4" aria-label="Sprite outline">Your browser can't play this clip.</video><figcaption>The sprite outline is distracting.<q>I don&#39;t know if that&#39;s on purpose, but there&#39;s, like, a polygonal box around the characters, like, an outline.</q></figcaption></figure>
+<div class="row"><figure><img src="picture-924f364e03551934.webp" alt="This is just here for a screenshot of the W face" loading="lazy"><figcaption>This is just here for a screenshot of the W face<q>I love the the w face.</q></figcaption></figure>
+<figure><img src="picture-bc81ccf5f211a6b5.webp" alt="The art style is a real strength." loading="lazy"><figcaption>The art style is a real strength.<q>I just wanna say this art style is really fucking really cool.</q></figcaption></figure></div>
+</section>
+<section id="audio">
+<h2>Sound</h2>
+<div class="text"><p>I noticed the music repeating (&#39;It&#39;s just playing out a loop&#39;), and later &#39;all this music kinda sounds the same so far&#39;.</p></div>
+<figure id="clip-3"><video controls playsinline preload="metadata" width="960" height="540" poster="picture-008979bb61625c2e.webp" src="clip-519f0a1a67c18081.mp4" aria-label="Yo, Trace got Detective Sax?">Your browser can't play this clip.</video><figcaption>The Detective Sax for Trace was funny. Yes, I&#39;m calling her Trace.<q>We got the detective sax.</q></figcaption></figure>
+<div class="row three"><figure id="clip-5"><video controls playsinline preload="metadata" width="960" height="540" poster="picture-ec5311c734ba3482.webp" src="clip-5fc7f597f6bf1533.mp4" aria-label="Audio Bug! Kritz was in the stream and noticed.">Your browser can't play this clip.</video><figcaption>Audio Bug! Kritz was in the stream and noticed.<q>Okay. There&#39;s an audio bug there.</q></figcaption></figure>
+<figure id="clip-6"><video controls playsinline preload="metadata" width="960" height="540" poster="picture-4130ba7f980110d4.webp" src="clip-97ee9fa77b5838e4.mp4" aria-label="Looping music">Your browser can't play this clip.</video><figcaption>The music looping gag confused me at first. I couldn&#39;t tell if it was a bug!<q>It&#39;s just playing out a loop.</q></figcaption></figure>
+<figure><img src="picture-81e2f9618af253b7.webp" alt="The music lacks variety. I actually thought some of the tracks were the exact same tracks." loading="lazy"><figcaption>The music lacks variety. I actually thought some of the tracks were the exact same tracks.<q>All this music kinda sounds the same so far.</q></figcaption></figure></div>
+</section>
+<section id="story">
+<h2>Story and writing</h2>
+<div class="text"><p>The thread parody works best when it&#39;s sharp, like the two rival /agdg/ clubs and the &#39;graduated if you&#39;re no dev&#39; rule. I was confused why my character keeps changing schools. I also asked why everybody counts everything. The tone has the same issue as the webcomics themselves... It kind of meanders.</p></div>
+<div class="row four"><figure><img src="picture-91cb848027f03ac1.webp" alt="I couldn&#39;t map characters to their thread personalities at first. Realizing who it was was a nice little discovery bit." loading="lazy"><figcaption>I couldn&#39;t map characters to their thread personalities at first. Realizing who it was was a nice little discovery bit.<q>I&#39;m gonna be honest, I don&#39;t know who have the personalities there because I can&#39;t I can&#39;t make the the mental connection.</q></figcaption></figure>
+<figure><img src="picture-a70be2242665f8a4.webp" alt="I was confused by the constant counting." loading="lazy"><figcaption>I was confused by the constant counting.<q>Why is everybody counting fucking everything in this game?</q></figcaption></figure>
+<figure><img src="picture-51e4942aeff097ad.webp" alt="Don&#39;t be a Nodev." loading="lazy"><figcaption>Don&#39;t be a Nodev.<q>Did did I say something wrong?</q></figcaption></figure>
+<figure><img src="picture-0f35ac953e43b438.webp" alt="The Fygoon jokes were opaque to me. Moreso because of the amount of context required." loading="lazy"><figcaption>The Fygoon jokes were opaque to me. Moreso because of the amount of context required.<q>I can&#39;t tell if people are making fun of Fygoon or not.</q></figcaption></figure></div>
+</section>
+<section id="context">
+<h2>Context</h2>
+<div class="text"><p>This was a test stream and my first time playtesting while streaming. That made good critique hard because I kept thinking about presentation. Chat and setup breaks are left out here.</p></div>
+<figure class="wide" id="clip-10"><video controls playsinline preload="metadata" width="960" height="540" poster="picture-90f9c6efdb154800.webp" src="clip-70596245130fff44.mp4">Your browser can't play this clip.</video><figcaption><q>It&#39;s like for an audience of /agdg/ and /agdg/ alone.</q></figcaption></figure>
+<figure class="wide"><img src="picture-60ffbc540236ba0b.webp" alt="Streaming made careful critique harder." loading="lazy"><figcaption>Streaming made careful critique harder.<q>You know, this is the first time I&#39;ve ever actually tried playing a game and, like, playtesting it while I&#39;m also streaming.</q></figcaption></figure>
+</section>
+<div class="spread n3"><section id="good">
+<h2>The good</h2>
+<figure id="clip-1"><video controls playsinline preload="metadata" width="960" height="538" poster="picture-607bbf3ff7c5fb65.webp" src="clip-69c12293736a2973.mp4" aria-label="The hook gag">Your browser can't play this clip.</video><figcaption>On replay the hook joke made me laugh.<q>Kritz, if you&#39;re watching, this is this part is really funny.</q></figcaption></figure>
+<div class="text"><p>The hook joke works on replay: &#39;this part is really funny. It made me laugh&#39;. The fourth-wall jokes land early. I love that Trace got a character and that the protocol jokes keep paying off, especially Turbo. The scope surprised me too: &#39;there is no way I&#39;m gonna be able to beat this all at one sitting&#39;.</p></div>
+</section>
+<section id="bad">
+<h2>The bad</h2>
+<figure id="clip-9"><video controls playsinline preload="metadata" width="960" height="540" poster="picture-994b672dca63e7e8.webp" src="clip-986027bef8b82661.mp4" aria-label="Niche verdict">Your browser can't play this clip.</video><figcaption>The heavy insider knowledge makes it niche. But also, hilarious.<q>I don&#39;t think this game is very good for streaming just because of how much insider info it requires, which is also fucking hilarious.</q></figcaption></figure>
+<div class="text"><p>Some of the prose reads like AI slop. I flagged it early and again later: &#39;so much AI slopisms in the writing&#39;. The insider references also lock out outsiders. I couldn&#39;t connect characters to their thread personalities, and I couldn&#39;t tell whether the Fygoon jokes are mockery or affection, but that&#39;s more of a comment on the thread than the game.</p></div>
+</section>
+<section id="ugly">
+<h2>The ugly</h2>
+<figure id="clip-2"><video controls playsinline preload="metadata" width="960" height="540" poster="picture-4f0700a5a5c4f2e5.webp" src="clip-759ac41c290d9a91.mp4" aria-label="Did I break it?">Your browser can't play this clip.</video><figcaption>The game seemed stuck right after the hook scene.<q>I think I broke the slop coded game.</q></figcaption></figure>
+<div class="text"><p>After the hook gag I thought I&#39;d broken the game: &#39;I think I broke the slop coded game&#39;. It recovered a few seconds later, but a stall right after a fake-broken joke makes a real bug feel likely.</p></div>
+</section>
+<div class="row three"><figure><img src="picture-feaf0cbd6096ff83.webp" alt="Trace getting a character delighted me." loading="lazy"><figcaption>Trace getting a character delighted me.<q>I love that Trace got a character in this game.</q></figcaption></figure>
+<figure><img src="picture-ecf926bfc49c1cfa.webp" alt="The fourth-wall humour lands early." loading="lazy"><figcaption>The fourth-wall humour lands early.<q>It&#39;s already got fourth wall jokes.</q></figcaption></figure>
+<figure><img src="picture-911d4b70cc4e8956.webp" alt="Receipt Protocol Two: Turbo is really fucking good." loading="lazy"><figcaption>Receipt Protocol Two: Turbo is really fucking good.<q>This is really fucking good.</q></figcaption></figure>
+<figure><img src="picture-7207d8d7ffdebe0c.webp" alt="The protocol running gag works." loading="lazy"><figcaption>The protocol running gag works.<q>I just wanna say I do love the the the protocol jokes.</q></figcaption></figure>
+<figure><img src="picture-216147be4d99a37b.webp" alt="The scope impressed me." loading="lazy"><figcaption>The scope impressed me.<q>There is no way I&#39;m gonna be able to beat this all at one sitting.</q></figcaption></figure>
+<figure><img src="picture-13a0ec2781861b3b.webp" alt="Any time Trace isn&#39;t on screen, every other character should be asking where Trace is." loading="lazy"><figcaption>Any time Trace isn&#39;t on screen, every other character should be asking where Trace is.<q>Anytime Trace is not on screen, all the other characters should be asking, where is Trace?</q></figcaption></figure>
+<figure><img src="picture-2e4c6ff271d1678f.webp" alt="Early prose felt like slop writing that needs fixing." loading="lazy"><figcaption>Early prose felt like slop writing that needs fixing.<q>That&#39;s that&#39;s some that&#39;s some slop writing there.</q></figcaption></figure>
+<figure><img src="picture-5e81dc6af668366c.webp" alt="The writing is full of AI-isms." loading="lazy"><figcaption>The writing is full of AI-isms.<q>This has so many AI slopisms in the writing.</q></figcaption></figure>
+<figure><img src="picture-7ecb59088dd3e86c.webp" alt="I thought the game was actually over here. Needs some kind of way to foreshadow that the game isn&#39;t over yet." loading="lazy"><figcaption>I thought the game was actually over here. Needs some kind of way to foreshadow that the game isn&#39;t over yet.</figcaption></figure></div></div>
+<section id="feedback">
+<h2>Feedback</h2>
+<div class="text"><ul><li>Make sure the post-hook beat never stalls. Even a few seconds of freeze makes players think the joke really broke the game (<a href="#clip-2">watch the clip</a>).</li><li>Give the hook gag a clearer first-click payoff so it reads as a joke, not broken input.</li><li>Don&#39;t let clickable moments time out mid-text. Wait until the line has finished, or keep them until clicked (<a href="#clip-7">watch the clip</a>).</li><li>Make the dossier tab more visible when the tutorial introduces it.</li><li>Remove the polygon outline around sprites, or make it clearly deliberate (<a href="#clip-4">watch the clip</a>).</li><li>Do an editing pass on the AI-sounding prose, starting with the opening scenes.</li><li>Add more music variety, or variation per scene.</li><li>Add light context for outsiders, such as one-line character bios in the dossier.</li></ul></div>
+</section>
+<section id="questions">
+<h2>Open questions</h2>
+<figure class="side"><img src="picture-d89d8865328c8bd5.webp" alt="I wasn&#39;t sure whether the dev&#39;s workflow is automated or manual." loading="lazy"><figcaption>I wasn&#39;t sure whether the dev&#39;s workflow is automated or manual.<q>Is it actually what you do, Kritz?</q></figcaption></figure>
+<div class="text"><p>Is the sprite outline intentional (<a href="#clip-4">watch the clip</a>)? Is your workflow automated or manual? Is the game based on the comics (<a href="#clip-6">watch the clip</a>)? Was the scene at meant to look like the end of the demo? Is being in the Fygoon Platoon good or bad?</p></div>
+</section>
+<section id="verdict">
+<h2>Verdict</h2>
+<div class="mug"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" fill="#f4e07c"/><g stroke="#22101a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 40c-9 14-4 26-10 40 6 2 9 0 12-3-1 6-3 9-6 13 8 1 13-2 16-6h32c3 4 8 7 16 6-3-4-5-7-6-13 3 3 6 5 12 3-6-14-1-26-10-40z" fill="#ff86ba"/><path d="M26 46c-3 26 8 46 24 46s27-20 24-46z" fill="#fff"/><path d="M24 50c1-7 4-11 7-13h38c3 2 6 6 7 13-6-2-9-5-11-8-3 4-7 6-12 7l2-6c-7 6-20 9-31 7z" fill="#ff86ba"/><path d="M20 36c-2-14 8-26 30-26s32 12 30 26c-18-7-42-7-60 0z" fill="#3b2a4a"/><path d="M19 37c20-8 42-8 62 0-3 5-7 6-10 6-14-5-28-5-42 0-3 0-7-1-10-6z" fill="#22101a"/><path d="M53 16.500a7 7 0 1 0 3 10 6 6 0 1 1-3-10z" fill="#ffd36b" stroke-width="1.500"/><circle cx="36.5" cy="56" r="11.5" fill="#fff"/><circle cx="36.5" cy="56" r="3.4" fill="#22101a" stroke="none"/><circle cx="63.5" cy="56" r="11.5" fill="#fff"/><circle cx="63.5" cy="56" r="3.4" fill="#22101a" stroke="none"/><path d="M48 55q2-2 4 0" fill="none"/><path d="M39 76q11 9 22 0" fill="none"/><path d="M86 22c-3-10-13-9-11-1 1 4 6 5 9 4-6 3-5 10 1 7zM86 22c3-10 13-9 11-1-1 4-6 5-9 4 6 3 5 10-1 7z" fill="#a86be0" stroke-width="2.500"/></g></svg></div>
+<div class="text"><p>Kritz, this made me laugh more than I expected, and the art punches way above its weight. The writing needs a de-slop pass, and the click interactions need polish. As it stands, it&#39;s niche outsider art for an audience of /agdg/ and /agdg/ alone (<a href="#clip-9">watch the clip</a>). That&#39;s kind of fun in itself.</p></div>
+</section>
+<section id="signoff" class="signoff">
+<h2>Marks</h2>
+<ul><li>Graphics<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" fill="#ffab4a"/><g stroke="#22101a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 40c-9 14-4 26-10 40 6 2 9 0 12-3-1 6-3 9-6 13 8 1 13-2 16-6h32c3 4 8 7 16 6-3-4-5-7-6-13 3 3 6 5 12 3-6-14-1-26-10-40z" fill="#ff86ba"/><path d="M26 46c-3 26 8 46 24 46s27-20 24-46z" fill="#fff"/><path d="M24 50c1-7 4-11 7-13h38c3 2 6 6 7 13-6-2-9-5-11-8-3 4-7 6-12 7l2-6c-7 6-20 9-31 7z" fill="#ff86ba"/><path d="M20 36c-2-14 8-26 30-26s32 12 30 26c-18-7-42-7-60 0z" fill="#3b2a4a"/><path d="M19 37c20-8 42-8 62 0-3 5-7 6-10 6-14-5-28-5-42 0-3 0-7-1-10-6z" fill="#22101a"/><path d="M53 16.500a7 7 0 1 0 3 10 6 6 0 1 1-3-10z" fill="#ffd36b" stroke-width="1.500"/><circle cx="36.5" cy="56" r="11.5" fill="#fff"/><path d="M30.5 58.500q6-8 12 0" fill="none"/><circle cx="63.5" cy="56" r="11.5" fill="#fff"/><path d="M57.5 58.500q6-8 12 0" fill="none"/><path d="M48 55q2-2 4 0" fill="none"/><path d="M36 74h28q-2 14-14 14t-14-14z" fill="#22101a"/><path d="M42 85q8-6 16 0-8 6-16 0z" fill="#ff4f79" stroke="none"/></g></svg><b aria-label="4.5 out of 5">4.5</b><i style="--n:9"></i></li><li>Sound<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" fill="#9fd3bd"/><g stroke="#22101a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 40c-9 14-4 26-10 40 6 2 9 0 12-3-1 6-3 9-6 13 8 1 13-2 16-6h32c3 4 8 7 16 6-3-4-5-7-6-13 3 3 6 5 12 3-6-14-1-26-10-40z" fill="#ff86ba"/><path d="M26 46c-3 26 8 46 24 46s27-20 24-46z" fill="#fff"/><path d="M24 50c1-7 4-11 7-13h38c3 2 6 6 7 13-6-2-9-5-11-8-3 4-7 6-12 7l2-6c-7 6-20 9-31 7z" fill="#ff86ba"/><path d="M20 36c-2-14 8-26 30-26s32 12 30 26c-18-7-42-7-60 0z" fill="#3b2a4a"/><path d="M19 37c20-8 42-8 62 0-3 5-7 6-10 6-14-5-28-5-42 0-3 0-7-1-10-6z" fill="#22101a"/><path d="M53 16.500a7 7 0 1 0 3 10 6 6 0 1 1-3-10z" fill="#ffd36b" stroke-width="1.500"/><circle cx="36.5" cy="56" r="11.5" fill="#fff"/><path d="M27.5 50.500h18" fill="none"/><circle cx="38.5" cy="57" r="3" fill="#22101a" stroke="none"/><circle cx="63.5" cy="56" r="11.5" fill="#fff"/><path d="M54.5 50.500h18" fill="none"/><circle cx="65.5" cy="57" r="3" fill="#22101a" stroke="none"/><path d="M48 55q2-2 4 0" fill="none"/><path d="M42 79h15" fill="none"/></g></svg><b aria-label="2.5 out of 5">2.5</b><i style="--n:5"></i></li><li>Control<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" fill="#f4e07c"/><g stroke="#22101a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 40c-9 14-4 26-10 40 6 2 9 0 12-3-1 6-3 9-6 13 8 1 13-2 16-6h32c3 4 8 7 16 6-3-4-5-7-6-13 3 3 6 5 12 3-6-14-1-26-10-40z" fill="#ff86ba"/><path d="M26 46c-3 26 8 46 24 46s27-20 24-46z" fill="#fff"/><path d="M24 50c1-7 4-11 7-13h38c3 2 6 6 7 13-6-2-9-5-11-8-3 4-7 6-12 7l2-6c-7 6-20 9-31 7z" fill="#ff86ba"/><path d="M20 36c-2-14 8-26 30-26s32 12 30 26c-18-7-42-7-60 0z" fill="#3b2a4a"/><path d="M19 37c20-8 42-8 62 0-3 5-7 6-10 6-14-5-28-5-42 0-3 0-7-1-10-6z" fill="#22101a"/><path d="M53 16.500a7 7 0 1 0 3 10 6 6 0 1 1-3-10z" fill="#ffd36b" stroke-width="1.500"/><circle cx="36.5" cy="56" r="11.5" fill="#fff"/><circle cx="36.5" cy="56" r="3.4" fill="#22101a" stroke="none"/><circle cx="63.5" cy="56" r="11.5" fill="#fff"/><circle cx="63.5" cy="56" r="3.4" fill="#22101a" stroke="none"/><path d="M48 55q2-2 4 0" fill="none"/><path d="M39 76q11 9 22 0" fill="none"/><path d="M86 22c-3-10-13-9-11-1 1 4 6 5 9 4-6 3-5 10 1 7zM86 22c3-10 13-9 11-1-1 4-6 5-9 4 6 3 5 10-1 7z" fill="#a86be0" stroke-width="2.500"/></g></svg><b aria-label="3 out of 5">3.0</b><i style="--n:6"></i></li><li>Fun<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" fill="#f4e07c"/><g stroke="#22101a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 40c-9 14-4 26-10 40 6 2 9 0 12-3-1 6-3 9-6 13 8 1 13-2 16-6h32c3 4 8 7 16 6-3-4-5-7-6-13 3 3 6 5 12 3-6-14-1-26-10-40z" fill="#ff86ba"/><path d="M26 46c-3 26 8 46 24 46s27-20 24-46z" fill="#fff"/><path d="M24 50c1-7 4-11 7-13h38c3 2 6 6 7 13-6-2-9-5-11-8-3 4-7 6-12 7l2-6c-7 6-20 9-31 7z" fill="#ff86ba"/><path d="M20 36c-2-14 8-26 30-26s32 12 30 26c-18-7-42-7-60 0z" fill="#3b2a4a"/><path d="M19 37c20-8 42-8 62 0-3 5-7 6-10 6-14-5-28-5-42 0-3 0-7-1-10-6z" fill="#22101a"/><path d="M53 16.500a7 7 0 1 0 3 10 6 6 0 1 1-3-10z" fill="#ffd36b" stroke-width="1.500"/><circle cx="36.5" cy="56" r="11.5" fill="#fff"/><circle cx="36.5" cy="56" r="3.4" fill="#22101a" stroke="none"/><circle cx="63.5" cy="56" r="11.5" fill="#fff"/><circle cx="63.5" cy="56" r="3.4" fill="#22101a" stroke="none"/><path d="M48 55q2-2 4 0" fill="none"/><path d="M39 76q11 9 22 0" fill="none"/><path d="M86 22c-3-10-13-9-11-1 1 4 6 5 9 4-6 3-5 10 1 7zM86 22c3-10 13-9 11-1-1 4-6 5-9 4 6 3 5 10-1 7z" fill="#a86be0" stroke-width="2.500"/></g></svg><b aria-label="3.5 out of 5">3.5</b><i style="--n:7"></i></li><li>Challenge<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><rect width="100" height="100" fill="#7a2fa8"/><text x="50" y="62" text-anchor="middle" font-family="Literata,Georgia,serif" font-size="34" fill="#fff" textLength="80" lengthAdjust="spacingAndGlyphs">BEG.</text></svg><b class="word">Beginner</b></li></ul>
+<p class="total">Total <b>7</b>/10</p>
+</section>
+</main>
+<footer>Made with Aggy Exegesis</footer>
+<script>(()=>{const l=document.querySelector(".spine b"),H=[...document.querySelectorAll("main h2")],T=l.textContent;let q=0;const f=()=>{q=0;let t=T;for(const h of H)if(h.getBoundingClientRect().top<innerHeight*.4)t=h.textContent;if(l.textContent!==t)l.textContent=t};addEventListener("scroll",()=>{q||=requestAnimationFrame(f)},{passive:true});f()})()</script>
+<script>(()=>{const I=[...document.querySelectorAll("main figure img")];if(!I.length||!window.HTMLDialogElement)return;const e=(t,x)=>Object.assign(document.createElement(t),x),d=e("dialog",{ariaLabel:"Picture"}),g=e("img",{alt:""}),c=e("p"),r=e("div");let n=0;const show=i=>{n=(i+I.length)%I.length;g.src=I[n].currentSrc||I[n].src;g.alt=I[n].alt;c.innerHTML=I[n].closest("figure").querySelector("figcaption")?.innerHTML||""},b=(t,f)=>r.append(e("button",{type:"button",textContent:t,onclick:f}));if(I.length>1)b("Previous",()=>show(n-1));b("Close",()=>d.close());if(I.length>1)b("Next",()=>show(n+1));d.append(g,c,r);document.body.append(d);d.onclick=v=>{if(v.target===d||v.target===g)d.close()};d.onkeydown=v=>{if(v.key==="ArrowRight")show(n+1);if(v.key==="ArrowLeft")show(n-1)};I.forEach((m,i)=>{const z=e("button",{type:"button",className:"zoom",ariaLabel:"Open picture: "+m.alt});m.replaceWith(z);z.append(m);z.onclick=()=>{show(i);d.showModal();r.lastChild.focus()}})})()</script>
+</body></html>
