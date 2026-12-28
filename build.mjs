@@ -128,35 +128,51 @@ export function linked(p, newer, older, base) {
 
 export function frontPage(pages) {
   const font = pages.find((p) => p.font), heads = pages.find((p) => p.heads);
-  // The newest review stands large at the top. The others follow in a grid.
-  const entry = (p, i) => `<article${i ? "" : ' class="newest"'}><a href="${p.slug}/">${p.cover ? `<img src="${p.slug}/${p.cover}" alt=""${i ? ' loading="lazy"' : ""}>` : ""}<div><h2>${esc(p.title).replace(/ ([-–—]) /g, "\u00a0$1 ")}</h2>${p.verdict ? `<p>${esc(p.verdict)}</p>` : ""}<p class="when">${[p.score ? `<b>${esc(/^\d{1,2}$/.test(p.score) && +p.score <= 10 ? `${p.score}/10` : p.score)}</b>` : "", longDate(p.date)].filter(Boolean).join(" ")}</p></div></a></article>`;
+  const name = (p) => esc(p.title).replace(/ ([-–—]) /g, "\u00a0$1 ");
+  const score = (p) => (p.score ? `<span class="score">${esc(/^\d{1,2}$/.test(p.score) && +p.score <= 10 ? `${p.score}/10` : p.score)}</span>` : "");
+  // The newest review is the cover story. The others follow in a grid.
+  const cover = (p) => `<article class="cover-story">${p.cover ? `<a href="${p.slug}/"><img src="${p.slug}/${p.cover}" alt="${esc(p.title)}"></a>` : ""}<div><p class="eyebrow">Latest review</p><a href="${p.slug}/"><h2>${name(p)}</h2></a>${p.verdict ? `<p class="lede">${esc(p.verdict)}</p>` : ""}<p class="meta">${score(p)}<span>${longDate(p.date)}</span></p></div></article>`;
+  const entry = (p) => `<article><a href="${p.slug}/">${p.cover ? `<img src="${p.slug}/${p.cover}" alt="" loading="lazy">` : ""}<h2>${name(p)}</h2>${p.verdict ? `<p>${esc(p.verdict)}</p>` : ""}<p class="when">${score(p)}${longDate(p.date)}</p></a></article>`;
+  const [newest, ...rest] = pages;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Game reviews</title><meta property="og:title" content="Game reviews"><style>${font ? `@font-face{font-family:Literata;src:url("${font.slug}/${font.font}") format("woff2");font-weight:200 900;font-display:swap}` : ""}${heads ? `@font-face{font-family:Archivo;src:url("${heads.slug}/${heads.heads}") format("woff2");font-weight:650 900;font-display:swap}` : ""}
+<title>Pink Yukari reviews games</title><meta property="og:title" content="Pink Yukari reviews games"><style>${font ? `@font-face{font-family:Literata;src:url("${font.slug}/${font.font}") format("woff2");font-weight:200 900;font-display:swap}` : ""}${heads ? `@font-face{font-family:Archivo;src:url("${heads.slug}/${heads.heads}") format("woff2");font-weight:650 900;font-display:swap}` : ""}
 :root{color-scheme:only light;--bg:#fff8f8;--ink:#22191b;--soft:#5b494e;--accent:#a2195a;--top:#ffd9e3;--top-ink:#3e001d;--hot:#d81b60;--plate:#160a11;--head:Archivo,"Arial Narrow",Arial,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(var(--top) 8rem,var(--bg)) 0 0/100% 48rem no-repeat var(--bg);color:var(--ink);font:1.125rem/1.55 Literata,Georgia,"Noto Serif",serif;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
-.top,main{max-width:74rem;margin:0 auto;padding-inline:clamp(1.25rem,4vw,2.5rem)}
-header{color:var(--top-ink)}
-.top{padding-block:clamp(1.75rem,4vw,3rem)}
-h1{font:900 clamp(2.75rem,8vw,6rem)/.95 var(--head);letter-spacing:-.035em;word-spacing:.08em;margin:0}
-main{padding-block:clamp(1.5rem,4vw,3rem) 5rem;display:grid;gap:clamp(2.5rem,5vw,4rem) 2rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
-article{min-width:0}
-a{display:block;color:inherit;text-decoration:none}
+.wrap{max-width:74rem;margin:0 auto;padding-inline:clamp(1.25rem,4vw,2.5rem)}
+header{color:var(--top-ink);padding-top:clamp(1.75rem,4vw,3rem)}
+.kicker{display:flex;justify-content:space-between;gap:1rem;font:750 .95rem/1.4 var(--head);letter-spacing:.14em;text-transform:uppercase}
+.masthead{display:flex;align-items:center;gap:clamp(.75rem,3vw,1.75rem);margin:.35rem 0 0}
+.masthead h1{font:900 clamp(3rem,10vw,7.5rem)/.92 var(--head);letter-spacing:-.035em;word-spacing:.08em;margin:0}
+.masthead .bfly{width:clamp(2.5rem,7vw,5rem);color:var(--hot);flex:none}
+.tagline{font-style:italic;font-size:clamp(1.1rem,2.4vw,1.45rem);margin:.6rem 0 0}
+.rule{border:0;border-top:.45rem solid var(--plate);margin:1.4rem 0 0}
+main{padding-block:clamp(1.75rem,4vw,3rem) 4rem}
+a{color:inherit;text-decoration:none}
 a:focus-visible{outline:3px solid var(--accent);outline-offset:6px;border-radius:12px}
 a:hover h2{text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.12em}
-img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:2px solid var(--plate);margin-bottom:1rem}
-.newest img{border:clamp(.4rem,1vw,.7rem) solid var(--hot);border-radius:0 clamp(1.75rem,5vw,3.5rem)}
-h2{font:850 1.625rem/1.08 var(--head);letter-spacing:-.02em;word-spacing:.08em;margin:0;text-wrap:balance}
-p{margin:.5rem 0 0;text-wrap:pretty}
-.when{font-size:1rem;color:var(--soft)}.when b{display:inline-block;margin-right:.75rem;padding:.15em .6em .15em .45em;background:var(--hot);color:#fff;font:800 1.25rem/1.2 var(--head);border-radius:0 .45em 0 0}
-.newest{grid-column:1/-1}
-.newest h2{font-size:clamp(2.25rem,4.4vw,3.25rem);line-height:1;letter-spacing:-.03em}
-.newest p{font-size:clamp(1.125rem,1.8vw,1.375rem);margin-top:1rem}.newest .when{font-size:1.125rem}
-@media (min-width:60rem){.newest a{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(2rem,4vw,4rem);align-items:center}.newest img{margin:0}}
+.cover-story{display:grid;gap:clamp(1.5rem,4vw,3.5rem)}
+@media (min-width:60rem){.cover-story{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center}}
+.cover-story img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:clamp(.4rem,1vw,.7rem) solid var(--hot);border-radius:0 clamp(1.75rem,5vw,3.5rem)}
+.eyebrow{font:800 .95rem/1.4 var(--head);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0}
+.cover-story h2{font:900 clamp(2.25rem,4.4vw,3.4rem)/1 var(--head);letter-spacing:-.03em;word-spacing:.08em;margin:.4rem 0 0;text-wrap:balance}
+.lede{font-size:clamp(1.25rem,2.6vw,1.7rem);line-height:1.35;font-style:italic;margin:1rem 0 0;text-wrap:pretty}
+.meta{display:flex;align-items:center;gap:1rem;margin-top:1.4rem;color:var(--soft)}
+.score{background:var(--hot);color:#fff;font:900 2rem/1 var(--head);padding:.18em .32em .22em .28em;border-radius:0 .3em 0 0;letter-spacing:-.03em}
+.more{margin-top:clamp(3rem,7vw,5rem)}
+.more h3{font:850 1.5rem/1.1 var(--head);letter-spacing:.1em;text-transform:uppercase;margin:0 0 1.5rem}
+.grid{display:grid;gap:clamp(2rem,5vw,3.5rem) 2rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))}
+.grid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:2px solid var(--plate);margin-bottom:1rem}
+.grid h2{font:850 1.625rem/1.08 var(--head);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.grid p{margin:.5rem 0 0;text-wrap:pretty}
+.grid .when{font-size:1rem;color:var(--soft)}
+.grid .score{font-size:1.25rem;margin-right:.6rem}
+footer{padding-block:0 3rem;color:var(--soft);font-style:italic}
 </style></head>
-<body><header><div class="top"><h1>Game reviews</h1></div></header>
-<main>${pages.length ? pages.map(entry).join("\n") : "<p>The first review is on its way.</p>"}</main></body></html>
+<body><header><div class="wrap"><p class="kicker"><span>Aggy Exegesis</span><span>Vol. 1</span></p><div class="masthead"><h1>Pink Yukari</h1><svg class="bfly" viewBox="0 0 64 52" aria-hidden="true"><g fill="currentColor"><path d="M30 22C18 4 4 4 3 14c-1 9 12 13 27 10z"/><path d="M34 22c12-18 26-18 27-8 1 9-12 13-27 10z"/><path d="M30 28c-10 2-18 8-15 14 3 7 13 2 16-8z"/><path d="M34 28c10 2 18 8 15 14-3 7-13 2-16-8z"/><rect x="30" y="14" width="4" height="32" rx="2"/><path d="M31 14c-3-6-8-9-12-10M33 14c3-6 8-9 12-10" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/></g></svg></div><p class="tagline">Playtests, Reviews, and Clips to try help /agdg/ developers. Made with Aggy Exegesis.</p><hr class="rule"></div></header>
+<main><div class="wrap">${newest ? cover(newest) : "<p>The first review is on its way.</p>"}${rest.length ? `<section class="more"><h3>More reviews</h3><div class="grid">${rest.map(entry).join("\n")}</div></section>` : ""}</div></main>
+<footer><div class="wrap"><p>Thanks for reading.</p></div></footer></body></html>
 `;
 }
 

@@ -782,6 +782,11 @@ pub fn score_label(score: str) -> str {
     score.clone()
 }
 
+// Keeps a dash on the same line as the word before it.
+pub fn headline(title: str) -> str {
+    esc(title).replace(" - ", "&nbsp;- ").replace(" \u{2013} ", "&nbsp;\u{2013} ").replace(" \u{2014} ", "&nbsp;\u{2014} ")
+}
+
 pub fn butterfly_svg() -> str {
     r#"<svg class="bfly" viewBox="0 0 64 52" aria-hidden="true"><g fill="currentColor"><path d="M30 22C18 4 4 4 3 14c-1 9 12 13 27 10z"/><path d="M34 22c12-18 26-18 27-8 1 9-12 13-27 10z"/><path d="M30 28c-10 2-18 8-15 14 3 7 13 2 16-8z"/><path d="M34 28c10 2 18 8 15 14-3 7-13 2-16-8z"/><rect x="30" y="14" width="4" height="32" rx="2"/><path d="M31 14c-3-6-8-9-12-10M33 14c3-6 8-9 12-10" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/></g></svg>"#
 }
@@ -800,12 +805,12 @@ pub fn front_page(pages: Vec<Page>) -> str {
     let css = r#"
 :root{color-scheme:only light;--bg:#fff8f8;--ink:#22191b;--soft:#5b494e;--accent:#a2195a;--top:#ffd9e3;--top-ink:#3e001d;--hot:#d81b60;--plate:#160a11;--head:Archivo,"Arial Narrow",Arial,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(var(--top) 0,var(--bg) 34rem) no-repeat var(--bg);color:var(--ink);font:1.125rem/1.55 Literata,Georgia,"Noto Serif",serif;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
+body{margin:0;background:linear-gradient(var(--top) 8rem,var(--bg)) 0 0/100% 48rem no-repeat var(--bg);color:var(--ink);font:1.125rem/1.55 Literata,Georgia,"Noto Serif",serif;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
 .wrap{max-width:74rem;margin:0 auto;padding-inline:clamp(1.25rem,4vw,2.5rem)}
 header{color:var(--top-ink);padding-top:clamp(1.75rem,4vw,3rem)}
 .kicker{display:flex;justify-content:space-between;gap:1rem;font:750 .95rem/1.4 var(--head);letter-spacing:.14em;text-transform:uppercase}
 .masthead{display:flex;align-items:center;gap:clamp(.75rem,3vw,1.75rem);margin:.35rem 0 0}
-.masthead h1{font:900 clamp(3rem,10vw,7.5rem)/.92 var(--head);letter-spacing:-.035em;margin:0}
+.masthead h1{font:900 clamp(3rem,10vw,7.5rem)/.92 var(--head);letter-spacing:-.035em;word-spacing:.08em;margin:0}
 .masthead .bfly{width:clamp(2.5rem,7vw,5rem);color:var(--hot);flex:none}
 .tagline{font-style:italic;font-size:clamp(1.1rem,2.4vw,1.45rem);margin:.6rem 0 0}
 .rule{border:0;border-top:.45rem solid var(--plate);margin:1.4rem 0 0}
@@ -817,7 +822,7 @@ a:hover h2{text-decoration:underline;text-decoration-thickness:.06em;text-underl
 @media (min-width:60rem){.cover-story{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center}}
 .cover-story img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border:clamp(.4rem,1vw,.7rem) solid var(--hot);border-radius:0 clamp(1.75rem,5vw,3.5rem)}
 .eyebrow{font:800 .95rem/1.4 var(--head);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0}
-.cover-story h2{font:900 clamp(2.4rem,5.5vw,4.25rem)/1 var(--head);letter-spacing:-.03em;margin:.4rem 0 0;text-wrap:balance}
+.cover-story h2{font:900 clamp(2.25rem,4.4vw,3.4rem)/1 var(--head);letter-spacing:-.03em;word-spacing:.08em;margin:.4rem 0 0;text-wrap:balance}
 .lede{font-size:clamp(1.25rem,2.6vw,1.7rem);line-height:1.35;font-style:italic;margin:1rem 0 0;text-wrap:pretty}
 .meta{display:flex;align-items:center;gap:1rem;margin-top:1.4rem;color:var(--soft)}
 .score{background:var(--hot);color:#fff;font:900 2rem/1 var(--head);padding:.18em .32em .22em .28em;border-radius:0 .3em 0 0;letter-spacing:-.03em}
@@ -838,10 +843,10 @@ footer{padding-block:0 3rem;color:var(--soft);font-style:italic}
         let p = pages[0]
         body.push("<article class=\"cover-story\">")
         if !p.cover.is_empty() {
-            body.push("<a href=\"${p.slug}/\"><img src=\"${p.slug}/${p.cover}\" alt=\"\"></a>")
+            body.push("<a href=\"${p.slug}/\"><img src=\"${p.slug}/${p.cover}\" alt=\"${esc(p.title)}\"></a>")
         }
         body.push("<div><p class=\"eyebrow\">Latest review</p>")
-        body.push("<a href=\"${p.slug}/\"><h2>${esc(p.title)}</h2></a>")
+        body.push("<a href=\"${p.slug}/\"><h2>${headline(p.title)}</h2></a>")
         if !p.verdict.is_empty() {
             body.push("<p class=\"lede\">${esc(p.verdict)}</p>")
         }
@@ -860,7 +865,7 @@ footer{padding-block:0 3rem;color:var(--soft);font-style:italic}
                 if !q.cover.is_empty() {
                     body.push("<img src=\"${q.slug}/${q.cover}\" alt=\"\" loading=\"lazy\">")
                 }
-                body.push("<h2>${esc(q.title)}</h2>")
+                body.push("<h2>${headline(q.title)}</h2>")
                 if !q.verdict.is_empty() { body.push("<p>${esc(q.verdict)}</p>") }
                 body.push("<p class=\"when\">")
                 if !q.score.is_empty() {
@@ -1078,4 +1083,9 @@ test "front page carries Yukari masthead with one review" {
     assert html.contains("Balatro")
     assert html.contains("9/10")
     assert html.contains("2 January 2026")
+}
+
+test "headline keeps the dash with the word before it" {
+    assert headline("Just Like Make Game - Demo") == "Just Like Make Game&nbsp;- Demo"
+    assert headline("Spider-Man & Co") == "Spider-Man &amp; Co"
 }
